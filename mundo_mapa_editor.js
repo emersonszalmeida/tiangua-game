@@ -229,17 +229,15 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   // LUZ QUE VAZA PELA PORTA (pedido do dono, 2026-11-29): em cada porta ABERTA da sala, a luz da PRÓPRIA lâmpada continua pelo vão e cai no chão de fora.
   // Usa o mesmo gradiente da lâmpada (grad): no vão o brilho é igual ao de dentro, sem degrau; para fora ele some aos poucos (máscara radial a partir do vão)
   // e abre para os lados em várias camadas (borda suave). Porta fechada não deixa passar; abrindo, a luz cresce junto com a animação.
-  const VAO0 = .3, VAO1 = .7, FUNDO = 1.8, PE_BAT = .1, ABRE0 = .12, ABRE1 = .5;   // vão (fração da parede); quanto a luz avança para fora (tiles); PE_BAT: onde fica o pé de fora do batente (meia espessura da parede); leque: abertura de cada lado por tile avançado, da camada mais estreita (ABRE0) à mais larga (ABRE1)
+  const VAO0 = .3, VAO1 = .7, FUNDO = 1.8;   // vão da porta (fração da parede) e quanto a luz avança para fora (tiles)
   const portas = paredes.filter(p => p.k === 'door' && mais(p) !== menos(p));
   for (const p of portas) {
     const aberta = typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4; if (aberta <= 0) continue;   // quadro 1 = fechada ... 5 = aberta
     const sai = mais(p) ? -1 : 1, P = (t, d) => p.a === 'x' ? [p.n + t, p.c + sai * d] : [p.c + sai * d, p.n + t];
     if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
     const o2 = LUZ_CV2.getContext('2d'); o2.globalCompositeOperation = 'source-over'; o2.clearRect(0, 0, W, H); o2.fillStyle = grad;
-    // LEQUE (desenho do dono, 2026-11-29): as bordas saem do PÉ de cada batente e abrem para fora; o leque inclina na direção da lâmpada para a porta (raio de luz)
-    const lampT = (p.a === 'x' ? L.x - p.n : L.y - p.n), lampD = Math.max(.3, Math.abs(p.a === 'x' ? L.y - p.c : L.x - p.c)), inclina = Math.max(-.4, Math.min(.4, (.5 - lampT) / lampD));   // quanto o raio da lâmpada até o meio do vão anda ao longo da parede por tile para fora
-    const camadas = [0, .2, .4, .6, .8, 1]; o2.globalAlpha = 1 / camadas.length;
-    for (const k of camadas) { const ab = ABRE0 + (ABRE1 - ABRE0) * k; o2.beginPath(); for (const [t, d] of [[VAO0, 0], [VAO1, 0], [VAO1, PE_BAT], [VAO1 + (ab + inclina) * FUNDO, PE_BAT + FUNDO], [VAO0 + (inclina - ab) * FUNDO, PE_BAT + FUNDO], [VAO0, PE_BAT]]) { const q = P(t, d); o2.lineTo(X(...q), Y(...q)); } o2.closePath(); o2.fill(); }   // camadas da mais estreita à mais larga: borda suave
+    // LUZ RETA (pedido do dono, 2026-11-29, depois de testar o leque): uma faixa reta que sai do vão para fora, as bordas paralelas saindo do pé de cada batente; só some aos poucos com a distância
+    o2.beginPath(); for (const [t, d] of [[VAO0, 0], [VAO1, 0], [VAO1, FUNDO], [VAO0, FUNDO]]) { const q = P(t, d); o2.lineTo(X(...q), Y(...q)); } o2.closePath(); o2.fill();
     o2.globalAlpha = 1; o2.globalCompositeOperation = 'destination-in';   // some aos poucos para longe do vão
     const meio = P(.5, 0), mx = X(...meio), my = Y(...meio), rr = FUNDO * 80 * K, fade = o2.createRadialGradient(mx, my, 0, mx, my, rr);
     fade.addColorStop(0, 'rgba(0,0,0,' + aberta + ')'); fade.addColorStop(1, 'rgba(0,0,0,0)'); o2.fillStyle = fade; o2.fillRect(0, 0, W, H);
