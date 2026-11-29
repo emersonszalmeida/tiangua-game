@@ -191,6 +191,14 @@ function ajustaMuro(m, d) {
 function foraDeCasa() { return window.DENTRO && window.DENTRO.size ? !window.DENTRO.has(Math.floor(hx) + ',' + Math.floor(hy)) : hx > 16.4; }
 // a luz de uma lâmpada só ilumina o cômodo em que ela está: chão e faces de dentro das paredes que a câmera enxerga (fundos e esquerda); a face de fora das paredes da frente e da direita é apagada do brilho
 let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null;
+// cópias da peça: só com a FACE (semContorno) ou só com o CONTORNO escuro (soContorno). A face (sem os pixels escuros do contorno/topo, r+g+b < 150, ex.: 47,38,34): é o que a luz de dentro pinta. Guardada por imagem.
+const LUZ_SEM_CONTORNO = new WeakMap();
+const LUZ_SO_CONTORNO = new WeakMap();
+function soContorno(im) { return partePeca(im, LUZ_SO_CONTORNO, true); }
+function semContorno(im) { return partePeca(im, LUZ_SEM_CONTORNO, false); }
+function partePeca(im, cache, escuro) { let c = cache.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  try { const d = g.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4) if ((d.data[i] + d.data[i + 1] + d.data[i + 2] < 150) !== escuro) d.data[i + 3] = 0; g.putImageData(d, 0, 0); } catch (e) { return im; }
+  cache.set(im, c); return c; }
 function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   const c0x = Math.floor(L.x), c0y = Math.floor(L.y); if (!pisos.has(c0x + ',' + c0y)) return;
   const m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila = [[c0x, c0y]];
@@ -213,7 +221,9 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   const mk = LUZ_CV3.getContext('2d'); mk.globalCompositeOperation = 'source-over'; mk.clearRect(0, 0, W, H); mk.imageSmoothingEnabled = false; mk.fillStyle = '#fff'; mk.beginPath();
   for (const k of sala) { const [cx, cy] = k.split(',').map(Number); mk.moveTo(X(cx, cy), Y(cx, cy)); mk.lineTo(X(cx + 1, cy), Y(cx + 1, cy)); mk.lineTo(X(cx + 1, cy + 1), Y(cx + 1, cy + 1)); mk.lineTo(X(cx, cy + 1), Y(cx, cy + 1)); mk.closePath(); }
   mk.fill();   // piso da sala
-  if (sprs) { for (const sp of sprs) if (lado(sp) === 'dentro') pintaSpr(mk, sp); }   // pixels das paredes e colunas de dentro
+  // na ORDEM DE DESENHO do jogo (d): peça de dentro apaga o que cobre com o contorno escuro e soma a própria face; qualquer outra peça apaga o que cobre (ex.: o topo escuro de um pilar por cima da face de uma parede)
+  if (sprs) for (const sp of [...sprs].sort((a, b) => a.d - b.d)) { const ld = lado(sp); mk.globalCompositeOperation = 'destination-out'; pintaSpr(mk, ld === 'dentro' ? { ...sp, im: soContorno(sp.im) } : sp); if (ld === 'dentro') { mk.globalCompositeOperation = 'source-over'; pintaSpr(mk, { ...sp, im: semContorno(sp.im) }); } }
+  if (sprs) mk.globalCompositeOperation = 'source-over';
   else { mk.beginPath(); for (const p of paredes) if (mais(p)) { const [x0, y0, x1, y1] = p.a === 'x' ? [p.n, p.c, p.n + 1, p.c] : [p.c, p.n, p.c, p.n + 1], h = altDe(p); mk.moveTo(X(x0, y0), Y(x0, y0)); mk.lineTo(X(x1, y1), Y(x1, y1)); mk.lineTo(X(x1, y1), Y(x1, y1) - h); mk.lineTo(X(x0, y0), Y(x0, y0) - h); mk.closePath(); } mk.fill(); }   // (reserva: sem a lista de peças, o molde geométrico antigo)
   o.fillStyle = grad; o.fillRect(x, y, s, s); o.globalCompositeOperation = 'destination-in'; o.drawImage(LUZ_CV3, 0, 0); o.globalCompositeOperation = 'source-over';
   // LUZ QUE VAZA PELA PORTA (pedido do dono, 2026-11-29): em cada porta ABERTA da sala, a luz da PRÓPRIA lâmpada continua pelo vão e cai no chão de fora.
