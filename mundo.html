@@ -52,7 +52,7 @@ canvas{position:fixed;inset:0;image-rendering:pixelated}
 <div id="inv"></div><div id="dica" style="display:none"></div><div id="aviso"></div>
 <div id="morte" style="display:none">Você morreu<small>aperte R para recomeçar</small></div>
 <div id="painel"></div>
-<script src="animacao3d/sprites_manifest.js"></script><script src="sprites_jogo.js"></script><script src="personagem_sheet.js"></script><script src="terreno_dados.js"></script><script src="decoracao_dados.js"></script><script src="arvore_dados.js"></script><script src="paredes.js?v=11"></script><script src="cantos_dados.js?v=1"></script><script src="casa_pecas_dados.js?v=40"></script>
+<script src="animacao3d/sprites_manifest.js"></script><script>/* personagem: as folhas do modelo 3D (animacao3d/sprites_manifest.js) quando existem; sem elas (pasta animacao3d não enviada ao git) usa o personagem ANTIGO (sprites7/idles/personagem.js) para o jogo abrir mesmo assim, sem as animações de luta */ document.write(typeof SPRITES !== 'undefined' ? '<script src="sprites_jogo.js"><\/script><script src="personagem_sheet.js"><\/script>' : '<script src="sprites7.js"><\/script><script src="idles.js"><\/script><script src="personagem.js"><\/script><script src="sprites_jogo.js"><\/script><script src="personagem_reserva.js"><\/script>');</script><script src="terreno_dados.js"></script><script src="decoracao_dados.js"></script><script src="arvore_dados.js"></script><script src="paredes.js?v=11"></script><script src="cantos_dados.js?v=1"></script><script src="casa_pecas_dados.js?v=40"></script>
 <script>
 const MATS = {
   grama_baixa: { nome: 'Grama', icone: 'terreno/grama_base_128x64.png' },

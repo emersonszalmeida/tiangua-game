@@ -7,6 +7,11 @@
 - O foco agora é a **casa** no editor `chao.html` (paredes, cantos, portas animadas, peças desenhadas pelo dono no editor-pixel). Ver os commits de 10 a 17/11 para as regras de encaixe dos cantos (V/L/</>, T, porta média) e a porta animada (desenho18).
 - `pl_skin.mjs`: experimento de skin do personagem pela API do PixelLab (chave em `.pixellab_secret`, fora do git). Ainda não gerou nada.
 
+## ▶ JOGO SEM A PASTA animacao3d (2026-11-29)
+- O jogo é o `mundo_mapa.html` (duplo clique). O personagem novo precisa de `animacao3d/sprites_manifest.js`, que ainda NÃO está no git (pasta `animacao3d` só no computador do trabalho).
+- Sem esse arquivo, `mundo_mapa.html` e `mundo.html` usam sozinhos o personagem ANTIGO (`sprites7.js`/`idles.js`/`personagem.js` + `personagem_reserva.js`), sem soco/dano/morte: o resto do jogo funciona igual. Com o arquivo presente, nada muda.
+- Pendente: no computador do trabalho, commitar e enviar `animacao3d/sprites_manifest.js` (ou a pasta toda).
+
 ## ▶ CASA: FOLHA FINAL (2026-11-19) — LER PRIMEIRO
 - **Uma única fonte de arte:** `arte_casa/casa/casa_folha_final.png` (o dono exporta do editor-pixel e sobrescreve este arquivo; o git guarda as versões antigas — todas as folhas `exportado_*`, `desenho17..22`, `portas_animadas` etc. foram APAGADAS de propósito a pedido dele).
 - **Extrator:** `node casa_pecas_extrai2.mjs` (sem argumento) lê essa folha, regera `casa_pecas_dados.js` e uma PNG por peça em `arte_casa/casa/pecas/<tipo>/` (1_paredes, 2_colunas, 3_porta_alta, 4_porta_media, 5_porta_media_perna_alta), cada pasta com `_folha.png` para abrir no editor. Posições fixas (caixas exatas) no próprio script.
