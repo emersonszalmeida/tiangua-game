@@ -225,7 +225,10 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   }
   o.globalCompositeOperation = 'destination-out'; o.fillStyle = '#000'; o.beginPath();
   // faces de fora das paredes da frente/direita da sala: cobrem o chão que está atrás delas (na porta, só os dois batentes: o vão fica aberto para a luz que vaza)
-  const pedaco = (p, h, t0, t1) => { const A = p.a === 'x' ? [p.n + t0, p.c] : [p.c, p.n + t0], B = p.a === 'x' ? [p.n + t1, p.c] : [p.c, p.n + t1]; o.moveTo(X(...A), Y(...A)); o.lineTo(X(...B), Y(...B)); o.lineTo(X(...B), Y(...B) - h); o.lineTo(X(...A), Y(...A) - h); o.closePath(); };
-  for (const p of paredes) if (menos(p) && !mais(p)) { if (p.k === 'door') { pedaco(p, altDe(p), 0, VAO0); pedaco(p, altDe(p), VAO1, 1); } else quad(p, altDe(p)); }
+  const abertura = p => typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4;
+  // pedaço da parede entre t0 e t1, da altura h0 até h1 acima do chão
+  const faixa = (p, t0, t1, h0, h1) => { const A = p.a === 'x' ? [p.n + t0, p.c] : [p.c, p.n + t0], B = p.a === 'x' ? [p.n + t1, p.c] : [p.c, p.n + t1]; o.moveTo(X(...A), Y(...A) - h0); o.lineTo(X(...B), Y(...B) - h0); o.lineTo(X(...B), Y(...B) - h1); o.lineTo(X(...A), Y(...A) - h1); o.closePath(); };
+  // porta ABERTA: apaga a parede toda menos o buraco do vão (do chão até o alto do vão: na parede alta sobra a verga de 23 px em cima, que é parede e fica apagada; na média o vão vai até o topo). Fechada: apaga tudo
+  for (const p of paredes) if (menos(p) && !mais(p)) { const h = altDe(p); if (p.k === 'door' && abertura(p) > 0) { const hv = h >= 90 * K ? h - 23 * K : h; faixa(p, 0, VAO0, 0, h); faixa(p, VAO1, 1, 0, h); if (hv < h) faixa(p, VAO0, VAO1, hv, h); } else quad(p, h); }
   o.fill(); ctx.drawImage(LUZ_CV, 0, 0);
 }
