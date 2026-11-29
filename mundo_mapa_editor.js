@@ -190,7 +190,7 @@ function ajustaMuro(m, d) {
 // fora de casa? (piso marcado como "dentro"; sem marcas, a regra antiga: depois do portão leste)
 function foraDeCasa() { return window.DENTRO && window.DENTRO.size ? !window.DENTRO.has(Math.floor(hx) + ',' + Math.floor(hy)) : hx > 16.4; }
 // a luz de uma lâmpada só ilumina o cômodo em que ela está: chão e faces de dentro das paredes que a câmera enxerga (fundos e esquerda); a face de fora das paredes da frente e da direita é apagada do brilho
-let LUZ_CV = null, LUZ_CV2 = null;
+let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null;
 function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   const c0x = Math.floor(L.x), c0y = Math.floor(L.y); if (!pisos.has(c0x + ',' + c0y)) return;
   const m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila = [[c0x, c0y]];
@@ -201,11 +201,21 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   const X = (px, py) => W / 2 + (sxm(px, py) - hsx) * K, Y = (px, py) => H / 2 + (sym(px, py) - hsy) * K;
   const altDe = p => ((window.ALT_PAREDE && window.ALT_PAREDE.get(p.a + '|' + p.c + '|' + p.n)) || 93) * K;   // altura que a parede tem desenhada agora (alta, cortada ou baixa)
   const quad = (p, h) => { const [x0, y0, x1, y1] = p.a === 'x' ? [p.n, p.c, p.n + 1, p.c] : [p.c, p.n, p.c, p.n + 1]; o.moveTo(X(x0, y0), Y(x0, y0)); o.lineTo(X(x1, y1), Y(x1, y1)); o.lineTo(X(x1, y1), Y(x1, y1) - h); o.lineTo(X(x0, y0), Y(x0, y0) - h); o.closePath(); };
-  o.save(); o.beginPath();
-  for (const k of sala) { const [cx, cy] = k.split(',').map(Number); o.moveTo(X(cx, cy), Y(cx, cy)); o.lineTo(X(cx + 1, cy), Y(cx + 1, cy)); o.lineTo(X(cx + 1, cy + 1), Y(cx + 1, cy + 1)); o.lineTo(X(cx, cy + 1), Y(cx, cy + 1)); o.closePath(); }
   const mais = p => p.a === 'x' ? sala.has(p.n + ',' + p.c) : sala.has(p.c + ',' + p.n), menos = p => p.a === 'x' ? sala.has(p.n + ',' + (p.c - 1)) : sala.has((p.c - 1) + ',' + p.n);
-  for (const p of paredes) if (mais(p)) quad(p, altDe(p));   // faces de dentro que aparecem (lado + da parede é a sala)
-  o.clip(); o.fillStyle = grad; o.fillRect(x, y, s, s); o.restore();
+  // MOLDE PELOS PIXELS (pedido do dono, 2026-11-29: "ajustar a luz aos pixels da parede"): cada peça desenhada no quadro diz a que parede (p) ou vértice (v) pertence.
+  //   parede de DENTRO (face virada para a sala, a que a câmera vê) = recebe luz nos pixels dela;  parede da FRENTE vista por fora = a luz é apagada nos pixels dela
+  //   (a porta aberta tem o vão transparente na própria imagem: a luz passa só por ele).  Coluna: de fora se encosta numa parede de fora; de dentro se encosta numa de dentro.
+  const sprs = window.SPR_PAREDE || null, deFora = p => menos(p) && !mais(p);
+  const paredesDoVert = ([vx, vy]) => paredes.filter(p => p.a === 'x' ? p.c === vy && (p.n === vx || p.n === vx - 1) : p.c === vx && (p.n === vy || p.n === vy - 1));
+  const lado = sp => { if (sp.dono.p) return deFora(sp.dono.p) ? 'fora' : mais(sp.dono.p) ? 'dentro' : null; const ps = paredesDoVert(sp.dono.v); return ps.some(deFora) ? 'fora' : ps.some(mais) ? 'dentro' : null; };
+  const pintaSpr = (g, sp) => g.drawImage(sp.im, sp.f0, 0, sp.w, sp.h, Math.round(W / 2 + (sp.x - hsx) * K), Math.round(H / 2 + (sp.y - hsy) * K), sp.w * K, sp.h * K);
+  if (!LUZ_CV3) LUZ_CV3 = document.createElement('canvas'); if (LUZ_CV3.width !== W || LUZ_CV3.height !== H) { LUZ_CV3.width = W; LUZ_CV3.height = H; }
+  const mk = LUZ_CV3.getContext('2d'); mk.globalCompositeOperation = 'source-over'; mk.clearRect(0, 0, W, H); mk.imageSmoothingEnabled = false; mk.fillStyle = '#fff'; mk.beginPath();
+  for (const k of sala) { const [cx, cy] = k.split(',').map(Number); mk.moveTo(X(cx, cy), Y(cx, cy)); mk.lineTo(X(cx + 1, cy), Y(cx + 1, cy)); mk.lineTo(X(cx + 1, cy + 1), Y(cx + 1, cy + 1)); mk.lineTo(X(cx, cy + 1), Y(cx, cy + 1)); mk.closePath(); }
+  mk.fill();   // piso da sala
+  if (sprs) { for (const sp of sprs) if (lado(sp) === 'dentro') pintaSpr(mk, sp); }   // pixels das paredes e colunas de dentro
+  else { mk.beginPath(); for (const p of paredes) if (mais(p)) { const [x0, y0, x1, y1] = p.a === 'x' ? [p.n, p.c, p.n + 1, p.c] : [p.c, p.n, p.c, p.n + 1], h = altDe(p); mk.moveTo(X(x0, y0), Y(x0, y0)); mk.lineTo(X(x1, y1), Y(x1, y1)); mk.lineTo(X(x1, y1), Y(x1, y1) - h); mk.lineTo(X(x0, y0), Y(x0, y0) - h); mk.closePath(); } mk.fill(); }   // (reserva: sem a lista de peças, o molde geométrico antigo)
+  o.fillStyle = grad; o.fillRect(x, y, s, s); o.globalCompositeOperation = 'destination-in'; o.drawImage(LUZ_CV3, 0, 0); o.globalCompositeOperation = 'source-over';
   // LUZ QUE VAZA PELA PORTA (pedido do dono, 2026-11-29): em cada porta ABERTA da sala, a luz da PRÓPRIA lâmpada continua pelo vão e cai no chão de fora.
   // Usa o mesmo gradiente da lâmpada (grad): no vão o brilho é igual ao de dentro, sem degrau; para fora ele some aos poucos (máscara radial a partir do vão)
   // e abre para os lados em várias camadas (borda suave). Porta fechada não deixa passar; abrindo, a luz cresce junto com a animação.
@@ -229,6 +239,7 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   // pedaço da parede entre t0 e t1, da altura h0 até h1 acima do chão
   const faixa = (p, t0, t1, h0, h1) => { const A = p.a === 'x' ? [p.n + t0, p.c] : [p.c, p.n + t0], B = p.a === 'x' ? [p.n + t1, p.c] : [p.c, p.n + t1]; o.moveTo(X(...A), Y(...A) - h0); o.lineTo(X(...B), Y(...B) - h0); o.lineTo(X(...B), Y(...B) - h1); o.lineTo(X(...A), Y(...A) - h1); o.closePath(); };
   // porta ABERTA: apaga a parede toda menos o buraco do vão (do chão até o alto do vão: na parede alta sobra a verga de 23 px em cima, que é parede e fica apagada; na média o vão vai até o topo). Fechada: apaga tudo
-  for (const p of paredes) if (menos(p) && !mais(p)) { const h = altDe(p); if (p.k === 'door' && abertura(p) > 0) { const hv = h >= 90 * K ? h - 23 * K : h; faixa(p, 0, VAO0, 0, h); faixa(p, VAO1, 1, 0, h); if (hv < h) faixa(p, VAO0, VAO1, hv, h); } else quad(p, h); }
+  if (sprs) { o.fill(); for (const sp of sprs) if (lado(sp) === 'fora') pintaSpr(o, sp); o.beginPath(); }   // pixels das paredes e colunas de fora (a porta aberta já tem o vão vazio)
+  else for (const p of paredes) if (menos(p) && !mais(p)) { const h = altDe(p); if (p.k === 'door' && abertura(p) > 0) { const hv = h >= 90 * K ? h - 23 * K : h; faixa(p, 0, VAO0, 0, h); faixa(p, VAO1, 1, 0, h); if (hv < h) faixa(p, VAO0, VAO1, hv, h); } else quad(p, h); }
   o.fill(); ctx.drawImage(LUZ_CV, 0, 0);
 }

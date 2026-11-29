@@ -151,6 +151,7 @@ function quadroDaPorta(a, c, n) {   // a='y': parede na linha x=c, vão no meio 
   return A.f;
 }
 function itensCasa() {
+  window.SPR_PAREDE = [];   // peças de parede/coluna desenhadas neste quadro (imagem, posição e a que parede/vértice pertencem): a luz das lâmpadas usa os pixels delas como molde (LUZ_PINTA)
   const T = CASA.T, out = [], sx = (x, y) => (x - y) * 64 + M * 64, sy = (x, y) => (x + y) * 32;
   const sala = salaDoPersonagem();   // paredes da frente dessa sala descem até a cintura (a sala "se abre"); nas outras salas a parede fica inteira
   const naSala = (...cel) => sala && cel.some(([a, b]) => sala.has(a + ',' + b));
@@ -195,7 +196,7 @@ function itensCasa() {
       const emJ = porta && py >= -31 && (porta === 'L' || porta === 'D' ? px >= -26 && px <= (emT ? -1 : 4) : px >= -4 && px <= 26); const D = emJ ? dj : paraA ? da : db;   // batente da porta média: camada própria, ordenada pela profundidade real (o personagem pode estar no vão, ao lado dele)
       D.data[i] = src[i]; D.data[i + 1] = src[i + 1]; D.data[i + 2] = src[i + 2]; D.data[i + 3] = src[i + 3]; }
     ga.putImageData(da, 0, 0); gb.putImageData(db, 0, 0); gj.putImageData(dj, 0, 0); return (o.fat[chave] = { a: ca, b: cb, j: porta ? cj : null }); };
-  const itemPeca = (nm, X, Y, d, atras, miolo, faixa) => { const o = peca(nm); if (!o) return; if (faixa) { const [f0, f1] = faixa; out.push({ n: nm + '[' + f0 + '-' + f1 + ']', d, atras, r: [X - o.ax + f0, Y - o.ay, f1 - f0, o.h], f: () => ctx.drawImage(o.im, f0, 0, f1 - f0, o.h, X - o.ax + f0, Y - o.ay, f1 - f0, o.h) }); return; } out.push({ n: nm, d, atras, r: [X - o.ax, Y - o.ay, o.w, o.h], f: () => { if (miolo) ctx.drawImage(o.im, miolo, 0, o.w - 2 * miolo, o.h, X - o.ax + miolo, Y - o.ay, o.w - 2 * miolo, o.h); else ctx.drawImage(o.im, X - o.ax, Y - o.ay); } }); };
+  const itemPeca = (nm, X, Y, d, atras, miolo, faixa, dono) => { const o = peca(nm); if (!o) return; if (dono) window.SPR_PAREDE.push({ im: o.im, x: X - o.ax + (faixa ? faixa[0] : 0), y: Y - o.ay, f0: faixa ? faixa[0] : 0, w: faixa ? faixa[1] - faixa[0] : o.w, h: o.h, dono }); if (faixa) { const [f0, f1] = faixa; out.push({ n: nm + '[' + f0 + '-' + f1 + ']', d, atras, r: [X - o.ax + f0, Y - o.ay, f1 - f0, o.h], f: () => ctx.drawImage(o.im, f0, 0, f1 - f0, o.h, X - o.ax + f0, Y - o.ay, f1 - f0, o.h) }); return; } out.push({ n: nm, d, atras, r: [X - o.ax, Y - o.ay, o.w, o.h], f: () => { if (miolo) ctx.drawImage(o.im, miolo, 0, o.w - 2 * miolo, o.h, X - o.ax + miolo, Y - o.ay, o.w - 2 * miolo, o.h); else ctx.drawImage(o.im, X - o.ax, Y - o.ay); } }); };
   // cantos de dois braços que o dono desenhou: o V (LU: chegam uma ↘ pela esquerda e uma ↙ por cima, canto da frente) e o Λ (RD: saem uma ↘ para a direita e uma ↙ para baixo, canto do fundo),
   // só quando o vértice tem esses dois braços e nenhum outro, e os dois têm a mesma altura (alta/alta ou média/média). T, cruz e o resto ficam com as paredes soltas.
   // peça de encontro: a parede média que COMEÇA num vértice onde bate uma parede perpendicular ALTA mostra um pedaço dela (linha 3 do dono: x_C, y_C, cantos _CC)
@@ -213,7 +214,7 @@ function itensCasa() {
     //   ^ = C_RD (vale com 2, 3 ou 4 paredes: o ângulo continua visível); V = C_O só com exatamente 2 paredes; parede ↘ que não forma ^ nem V = C_RU; parede ↙ que não forma ^ nem V = C_LD. Cada regra que vale põe a sua coluna; se várias valem no mesmo vértice, ficam empilhadas e a de cima é a última desenhada (RD > O > LD > RU).
     const tem = bs.map(([A]) => A).join(''), has = A => tem.includes(A), ehA = has('R') && has('D'), ehV = tem.length === 2 && has('L') && has('U'), alt = bs.some(([, w]) => Hh(w) === 'A' || Hh(w) === 'DA') ? 'A' : 'M';
     const tipos = []; if (ehA) tipos.push('RD'); else if (ehV) tipos.push('O'); else { const x = has('L') || has('R'), y = has('U') || has('D'); if (x && y) tipos.push(has('R') ? 'RU' : 'LD'); else tipos.push(x ? 'RU' : 'LD'); }   // duas paredes (x e y) sem ser ^ nem V: manda a da FRENTE (a que sai do vértice para baixo na tela: R para a ↘, D para a ↙); R presente = x na frente = C_RU, senão a y (D) = C_LD
-    for (const tipo of tipos) itemPeca('C_' + tipo + '_' + alt, sx(v.x, v.y), sy(v.x, v.y), v.x + v.y + 0.002, bs.every(([, w]) => w.atras), 0); }   // profundidade = a do PRÓPRIO vértice (x+y): a parede que sai dele para a frente (key = x+y+0,5) cobre o pilar; a que chega nele por trás (x+y-0,5) fica atrás dele
+    for (const tipo of tipos) itemPeca('C_' + tipo + '_' + alt, sx(v.x, v.y), sy(v.x, v.y), v.x + v.y + 0.002, bs.every(([, w]) => w.atras), 0, null, { v: [v.x, v.y] }); }   // profundidade = a do PRÓPRIO vértice (x+y): a parede que sai dele para a frente (key = x+y+0,5) cobre o pilar; a que chega nele por trás (x+y-0,5) fica atrás dele
   for (const v of vertices.values()) {
     if (window.CENTRO) break;   // modo coluna: as colunas acima substituem os cantos
     let nome = v.L && v.U && !v.R && !v.D ? 'LU' : v.R && v.D && !v.L && !v.U ? 'RD' : v.R && v.U && !v.L && !v.D ? 'RU' : v.L && v.D && !v.R && !v.U ? 'LD' : null;
@@ -252,13 +253,13 @@ function itensCasa() {
     if (k === 'DM') {   // porta média ANIMADA (folha final): UM objeto por quadro (batentes + folha juntos, sempre inteiros); com parede alta perpendicular no começo usa a versão com a perna alta (_DMT)
       const a = w.p.a, soma = a === 'x' ? w.p.n + w.p.c : w.p.c + w.p.n, dd = w.key + (passa(w) ? 0.001 : 0) + (a === 'x' ? 0.0002 : 0), alta = postaIni(w) && !!peca(a + '_DMT_f1'), f = quadroDaPorta(a, w.p.c, w.p.n);
       const nmD = a + (alta ? '_DMT_f' : '_DMP_f') + f;
-      if (f === 1) itemPeca(nmD, X, Y, dd, hx + hy > soma + .5);
+      if (f === 1) itemPeca(nmD, X, Y, dd, hx + hy > soma + .5, 0, null, { p: w.p });
       else { const ini = a === 'x' ? [0, 18] : [44, 62], resto = a === 'x' ? [18, 62] : [0, 44];   // porta aberta: o batente (ou perna alta) do COMEÇO e o resto (folha + batente do fim) têm profundidade própria, para o personagem passar entre eles
-        itemPeca(nmD, X, Y, dd, hx + hy > soma + .15, 0, ini); itemPeca(nmD, X, Y, dd, hx + hy > soma + .85, 0, resto); }
+        itemPeca(nmD, X, Y, dd, hx + hy > soma + .15, 0, ini, { p: w.p }); itemPeca(nmD, X, Y, dd, hx + hy > soma + .85, 0, resto, { p: w.p }); }
       continue; }
     let nm = w.p.a + '_' + (k === 'M' && postaIni(w) && peca(w.p.a + '_C') ? 'C' : k);   // média que começa encostada numa parede alta: peça com o pedaço alto (no modo coluna, a x_C / y_C)
     if (k === 'DA' && peca(w.p.a + '_DA_f1')) nm = w.p.a + '_DA_f' + quadroDaPorta(w.p.a, w.p.c, w.p.n); if (!peca(nm)) { if (typeof PECAS !== 'undefined' && !PECAS[nm]) faltam.add(nm); continue; }
-    itemPeca(nm, X, Y, w.key + (passa(w) ? 0.001 : 0) + (w.p.a === 'x' ? 0.0002 : 0), w.atras); }
+    itemPeca(nm, X, Y, w.key + (passa(w) ? 0.001 : 0) + (w.p.a === 'x' ? 0.0002 : 0), w.atras, 0, null, { p: w.p }); }
   window.FALTAM = faltam;
   return out;
 }
