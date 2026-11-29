@@ -190,7 +190,7 @@ function ajustaMuro(m, d) {
 // fora de casa? (piso marcado como "dentro"; sem marcas, a regra antiga: depois do portão leste)
 function foraDeCasa() { return window.DENTRO && window.DENTRO.size ? !window.DENTRO.has(Math.floor(hx) + ',' + Math.floor(hy)) : hx > 16.4; }
 // a luz de uma lâmpada só ilumina o cômodo em que ela está: chão e faces de dentro das paredes que a câmera enxerga (fundos e esquerda); a face de fora das paredes da frente e da direita é apagada do brilho
-let LUZ_CV = null;
+let LUZ_CV = null, LUZ_CV2 = null;
 function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   const c0x = Math.floor(L.x), c0y = Math.floor(L.y); if (!pisos.has(c0x + ',' + c0y)) return;
   const m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila = [[c0x, c0y]];
@@ -206,16 +206,22 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   const mais = p => p.a === 'x' ? sala.has(p.n + ',' + p.c) : sala.has(p.c + ',' + p.n), menos = p => p.a === 'x' ? sala.has(p.n + ',' + (p.c - 1)) : sala.has((p.c - 1) + ',' + p.n);
   for (const p of paredes) if (mais(p)) quad(p, altDe(p));   // faces de dentro que aparecem (lado + da parede é a sala)
   o.clip(); o.fillStyle = grad; o.fillRect(x, y, s, s); o.restore();
-  // LUZ QUE VAZA PELA PORTA (pedido do dono, 2026-11-29): em cada porta da sala, uma mancha no chão de FORA que sai do vão e abre para os lados,
-  // mais forte junto da porta; a força vem da luz da lâmpada que chega até a porta (a0 = opacidade do centro da lâmpada, passada pelo jogo)
-  const VAO0 = .3, VAO1 = .7, FUNDO = 1.8, ABRE = .45;   // vão da porta (fração da parede), quanto a mancha avança para fora e quanto abre de cada lado (em tiles; a camada mais larga vai a 1,65x)
+  // LUZ QUE VAZA PELA PORTA (pedido do dono, 2026-11-29): em cada porta ABERTA da sala, a luz da PRÓPRIA lâmpada continua pelo vão e cai no chão de fora.
+  // Usa o mesmo gradiente da lâmpada (grad): no vão o brilho é igual ao de dentro, sem degrau; para fora ele some aos poucos (máscara radial a partir do vão)
+  // e abre para os lados em várias camadas (borda suave). Porta fechada não deixa passar; abrindo, a luz cresce junto com a animação.
+  const VAO0 = .3, VAO1 = .7, FUNDO = 1.8, ABRE = .45;   // vão da porta (fração da parede), quanto a luz avança para fora e quanto abre de cada lado (em tiles; a camada mais larga vai a 1,65x)
   const portas = paredes.filter(p => p.k === 'door' && mais(p) !== menos(p));
-  if (a0 > 0) for (const p of portas) {
-    const aberta = typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4; if (aberta <= 0) continue;   // porta fechada não deixa a luz passar; vaza aos poucos enquanto abre (quadro 1 = fechada ... 5 = aberta)
+  for (const p of portas) {
+    const aberta = typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4; if (aberta <= 0) continue;   // quadro 1 = fechada ... 5 = aberta
     const sai = mais(p) ? -1 : 1, P = (t, d) => p.a === 'x' ? [p.n + t, p.c + sai * d] : [p.c + sai * d, p.n + t];
-    const meio = P(.5, 0), mx = X(...meio), my = Y(...meio), dl = Math.hypot(mx - (x + s / 2), my - (y + s / 2)), forca = a0 * aberta * Math.max(.7, 1 - dl / (s / 2)) / 4, rr = FUNDO * 80 * K;
-    const g2 = o.createRadialGradient(mx, my, 0, mx, my, rr); g2.addColorStop(0, 'rgba(255,170,80,' + forca + ')'); g2.addColorStop(1, 'rgba(255,170,80,0)');
-    for (const k of [.4, .65, .9, 1.15, 1.4, 1.65]) { o.beginPath(); for (const [t, d] of [[VAO0, 0], [VAO1, 0], [VAO1 + ABRE * k, FUNDO * (.6 + .4 * k)], [VAO0 - ABRE * k, FUNDO * (.6 + .4 * k)]]) { const q = P(t, d); o.lineTo(X(...q), Y(...q)); } o.closePath(); o.fillStyle = g2; o.fill(); }   // 6 camadas, da mais estreita à mais larga: o miolo fica mais forte e a borda da mancha sai suave
+    if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
+    const o2 = LUZ_CV2.getContext('2d'); o2.globalCompositeOperation = 'source-over'; o2.clearRect(0, 0, W, H); o2.fillStyle = grad;
+    const camadas = [.4, .65, .9, 1.15, 1.4, 1.65]; o2.globalAlpha = 1 / camadas.length;
+    for (const k of camadas) { o2.beginPath(); for (const [t, d] of [[VAO0, 0], [VAO1, 0], [VAO1 + ABRE * k, FUNDO * (.6 + .4 * k)], [VAO0 - ABRE * k, FUNDO * (.6 + .4 * k)]]) { const q = P(t, d); o2.lineTo(X(...q), Y(...q)); } o2.closePath(); o2.fill(); }
+    o2.globalAlpha = 1; o2.globalCompositeOperation = 'destination-in';   // some aos poucos para longe do vão
+    const meio = P(.5, 0), mx = X(...meio), my = Y(...meio), rr = FUNDO * 80 * K, fade = o2.createRadialGradient(mx, my, 0, mx, my, rr);
+    fade.addColorStop(0, 'rgba(0,0,0,' + aberta + ')'); fade.addColorStop(1, 'rgba(0,0,0,0)'); o2.fillStyle = fade; o2.fillRect(0, 0, W, H);
+    o.drawImage(LUZ_CV2, 0, 0);
   }
   o.globalCompositeOperation = 'destination-out'; o.fillStyle = '#000'; o.beginPath();
   // faces de fora das paredes da frente/direita da sala: cobrem o chão que está atrás delas (na porta, só os dois batentes: o vão fica aberto para a luz que vaza)
