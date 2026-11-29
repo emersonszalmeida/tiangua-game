@@ -258,6 +258,7 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
     o2.globalAlpha = 1; o2.globalCompositeOperation = 'destination-in';   // some aos poucos para longe do vão
     const mx = (CA[0] + CB[0]) / 2, my = (CA[1] + CB[1]) / 2, rr = FUNDO * 80 * K, fade = o2.createRadialGradient(mx, my, 0, mx, my, rr);
     fade.addColorStop(0, 'rgba(0,0,0,' + aberta + ')'); fade.addColorStop(1, 'rgba(0,0,0,0)'); o2.fillStyle = fade; o2.fillRect(0, 0, W, H);
+    if (sprs) { o2.globalCompositeOperation = 'destination-out'; for (const q of sprs) pintaSpr(o2, q); }   // a faixa é chão: qualquer parede ou pilar desenhado por cima dela a esconde (ex.: porta do fundo aberta, faixa no chão da oficina atrás de outra parede)
     o.drawImage(LUZ_CV2, 0, 0);
   }
   o.globalCompositeOperation = 'destination-out'; o.fillStyle = '#000'; o.beginPath();
