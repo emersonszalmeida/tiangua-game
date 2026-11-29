@@ -62,7 +62,7 @@ troca('  return out;\n}\n// ---- atmosfera', '  if (window.EDITA) out.push(...CA
 corta('  for (const L of LUZES) out.push({ d: L.x + L.y + .3', '  if (window.EDITA) out.push(...CASA_EDIT.overlay());', '');   // a lâmpada não aparece no jogo, só o efeito de luz
 troca('out.push({ d: dMovel(m), f: () => desenhaMovel(m) })', 'out.push({ d: ajustaMuro(m, dMovel(m)), f: () => desenhaMovel(m) })');
 troca('out.push({ d: m.dd !== undefined ? m.dd : m.x + m.y + m.w, f: () => m.desenha(now) })', 'out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), f: () => m.desenha(now) })');
-troca("ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); }", "LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H); }");
+troca("ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); }", "LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, .3 * f * (1 - dia * .7)); }");
 troca('(hx > 16.4 ? 1 : .55)', '(foraDeCasa() ? 1 : .55)');
 troca("  const Hh = w => w.p.k === 'door'", "  window.ALT_PAREDE = new Map(inf.map(w => [w.p.a + '|' + w.p.c + '|' + w.p.n, w.p.k === 'low' ? 12 : w.corta ? 27 : 93]));   // altura de cada parede neste quadro (o brilho da luz usa)\n  const Hh = w => w.p.k === 'door'");
 troca('function geraCena01() {', `var TAD = { x: 15.35, y: 14.45 };

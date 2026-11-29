@@ -925,7 +925,7 @@ function ambiente(now) {
   dia += (luzDoDia() * (foraDeCasa() ? 1 : .55) - dia) * .03; const W = cv.width, H = cv.height, t = (a, b) => Math.round(a + (b - a) * dia);
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(' + t(95, 225) + ',' + t(102, 225) + ',' + t(135, 232) + ')'; ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'lighter';
-  for (const L of LUZES) { const px = W / 2 + (sxm(L.x, L.y) - hsx) * K, py = H / 2 + (sym(L.x, L.y) - L.z - hsy) * K, r = L.r * K, f = L.pisca ? luzPisca(now) : 1, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,170,80,' + (.3 * f * (1 - dia * .7)) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)'); LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H); }
+  for (const L of LUZES) { const px = W / 2 + (sxm(L.x, L.y) - hsx) * K, py = H / 2 + (sym(L.x, L.y) - L.z - hsy) * K, r = L.r * K, f = L.pisca ? luzPisca(now) : 1, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,170,80,' + (.3 * f * (1 - dia * .7)) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)'); LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, .3 * f * (1 - dia * .7)); }
   ctx.restore();
 }
 // ---- mapa da cena ----
