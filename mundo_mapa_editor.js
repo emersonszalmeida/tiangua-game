@@ -194,6 +194,14 @@ let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null;
 // cópias da peça: só com a FACE (semContorno) ou só com o CONTORNO escuro (soContorno). A face (sem os pixels escuros do contorno/topo, r+g+b < 150, ex.: 47,38,34): é o que a luz de dentro pinta. Guardada por imagem.
 const LUZ_SEM_CONTORNO = new WeakMap();
 const LUZ_SO_CONTORNO = new WeakMap();
+// cantos de baixo do vão da porta, lidos dos pixels da peça: [x, y] no pé do batente de cada lado do vão (o vão = colunas sem parede embaixo)
+const LUZ_CANTOS = new WeakMap();
+function cantosDoVao(im) { if (LUZ_CANTOS.has(im)) return LUZ_CANTOS.get(im); let r = null; try { const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+  const baixo = x => { for (let y = c.height - 1; y >= 0; y--) if (d[(y * c.width + x) * 4 + 3]) return y + 1; return 0; };
+  // base esperada em cada coluna: reta entre as duas pontas da peça (parede isométrica); coluna do VÃO = pixel mais baixo bem acima da base (só a verga em cima, ou nada)
+  const n = c.width, L0 = baixo(0), L1 = baixo(n - 1), base = x => L0 + (L1 - L0) * x / (n - 1), vao = x => baixo(x) < base(x) - 15; let xa = -1, xb = -1; for (let x = 1; x < n - 1; x++) if (vao(x)) { if (xa < 0) xa = x; xb = x; }
+  if (xa > 0 && xb < n - 1) r = [[xa, baixo(xa - 1)], [xb + 1, baixo(xb + 1)]]; } catch (e) { }
+  LUZ_CANTOS.set(im, r); return r; }
 function soContorno(im) { return partePeca(im, LUZ_SO_CONTORNO, true); }
 function semContorno(im) { return partePeca(im, LUZ_SEM_CONTORNO, false); }
 function partePeca(im, cache, escuro) { let c = cache.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
@@ -237,9 +245,18 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
     if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
     const o2 = LUZ_CV2.getContext('2d'); o2.globalCompositeOperation = 'source-over'; o2.clearRect(0, 0, W, H); o2.fillStyle = grad;
     // LUZ RETA (pedido do dono, 2026-11-29, depois de testar o leque): uma faixa reta que sai do vão para fora, as bordas paralelas saindo do pé de cada batente; só some aos poucos com a distância
-    o2.beginPath(); for (const [t, d] of [[VAO0, 0], [VAO1, 0], [VAO1, FUNDO], [VAO0, FUNDO]]) { const q = P(t, d); o2.lineTo(X(...q), Y(...q)); } o2.closePath(); o2.fill();
+    // os dois cantos saem do DESENHO da porta: o pé de cada batente, junto do vão (cantosDoVao); sem a peça na lista, a conta geométrica
+    const sp = sprs && sprs.find(q => q.dono.p === p), cant = sp && cantosDoVao(sp.im);
+    const tela = (wx, wy) => [W / 2 + (wx - hsx) * K, H / 2 + (wy - hsy) * K];
+    const A = cant ? tela(sp.x - sp.f0 + cant[0][0], sp.y + cant[0][1]) : [X(...P(VAO0, 0)), Y(...P(VAO0, 0))], B = cant ? tela(sp.x - sp.f0 + cant[1][0], sp.y + cant[1][1]) : [X(...P(VAO1, 0)), Y(...P(VAO1, 0))];
+    const o0 = P(0, 0), o1 = P(0, FUNDO), ox = X(...o1) - X(...o0), oy = Y(...o1) - Y(...o0);   // "para fora" na tela, FUNDO tiles
+    // a faixa começa na LINHA DA PAREDE (onde acaba a luz do quarto): cada borda é a reta que passa pelo pé do batente na direção "para fora"; o começo dela é onde essa reta cruza a linha da parede
+    const q0 = [X(...P(0, 0)), Y(...P(0, 0))], q1 = [X(...P(1, 0)), Y(...P(1, 0))], ux = q1[0] - q0[0], uy = q1[1] - q0[1];
+    const naParede = Q => { const det = ux * oy - uy * ox; if (!det) return Q; const t = ((Q[0] - q0[0]) * oy - (Q[1] - q0[1]) * ox) / det; return [q0[0] + t * ux, q0[1] + t * uy]; };   // Q - s*o = q0 + t*u
+    const CA = naParede(A), CB = naParede(B);
+    o2.beginPath(); o2.moveTo(CA[0], CA[1]); o2.lineTo(CB[0], CB[1]); o2.lineTo(CB[0] + ox, CB[1] + oy); o2.lineTo(CA[0] + ox, CA[1] + oy); o2.closePath(); o2.fill();
     o2.globalAlpha = 1; o2.globalCompositeOperation = 'destination-in';   // some aos poucos para longe do vão
-    const meio = P(.5, 0), mx = X(...meio), my = Y(...meio), rr = FUNDO * 80 * K, fade = o2.createRadialGradient(mx, my, 0, mx, my, rr);
+    const mx = (CA[0] + CB[0]) / 2, my = (CA[1] + CB[1]) / 2, rr = FUNDO * 80 * K, fade = o2.createRadialGradient(mx, my, 0, mx, my, rr);
     fade.addColorStop(0, 'rgba(0,0,0,' + aberta + ')'); fade.addColorStop(1, 'rgba(0,0,0,0)'); o2.fillStyle = fade; o2.fillRect(0, 0, W, H);
     o.drawImage(LUZ_CV2, 0, 0);
   }
