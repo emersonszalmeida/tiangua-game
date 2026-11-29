@@ -229,7 +229,7 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   // LUZ QUE VAZA PELA PORTA (pedido do dono, 2026-11-29): em cada porta ABERTA da sala, a luz da PRÓPRIA lâmpada continua pelo vão e cai no chão de fora.
   // Usa o mesmo gradiente da lâmpada (grad): no vão o brilho é igual ao de dentro, sem degrau; para fora ele some aos poucos (máscara radial a partir do vão)
   // e abre para os lados em várias camadas (borda suave). Porta fechada não deixa passar; abrindo, a luz cresce junto com a animação.
-  const VAO0 = .3, VAO1 = .7, FUNDO = 1.8, ABRE = .45, PE = .12;   // PE: a luz começa um pouco mais larga que o vão, por baixo dos batentes (os pixels do batente apagam o excesso; sem isso sobrava um triângulo escuro no chão ao pé de cada batente)   // vão da porta (fração da parede), quanto a luz avança para fora e quanto abre de cada lado (em tiles; a camada mais larga vai a 1,65x)
+  const VAO0 = .3, VAO1 = .7, FUNDO = 1.8, ABRE = .45, PE = .06, RETO = .35;   // PE: a luz começa um pouco mais larga que o vão, por baixo dos batentes (os pixels do batente apagam o excesso; sem isso sobrava um triângulo escuro ao pé de cada batente). RETO: sai reta do vão por esse trecho antes de abrir, para não espalhar pelo chão encostado na parede   // vão da porta (fração da parede), quanto a luz avança para fora e quanto abre de cada lado (em tiles; a camada mais larga vai a 1,65x)
   const portas = paredes.filter(p => p.k === 'door' && mais(p) !== menos(p));
   for (const p of portas) {
     const aberta = typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4; if (aberta <= 0) continue;   // quadro 1 = fechada ... 5 = aberta
@@ -237,7 +237,7 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
     if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
     const o2 = LUZ_CV2.getContext('2d'); o2.globalCompositeOperation = 'source-over'; o2.clearRect(0, 0, W, H); o2.fillStyle = grad;
     const camadas = [.4, .65, .9, 1.15, 1.4, 1.65]; o2.globalAlpha = 1 / camadas.length;
-    for (const k of camadas) { o2.beginPath(); for (const [t, d] of [[VAO0 - PE, 0], [VAO1 + PE, 0], [VAO1 + PE + ABRE * k, FUNDO * (.6 + .4 * k)], [VAO0 - PE - ABRE * k, FUNDO * (.6 + .4 * k)]]) { const q = P(t, d); o2.lineTo(X(...q), Y(...q)); } o2.closePath(); o2.fill(); }
+    for (const k of camadas) { o2.beginPath(); for (const [t, d] of [[VAO0 - PE, 0], [VAO1 + PE, 0], [VAO1 + PE, RETO], [VAO1 + PE + ABRE * k, FUNDO * (.6 + .4 * k)], [VAO0 - PE - ABRE * k, FUNDO * (.6 + .4 * k)], [VAO0 - PE, RETO]]) { const q = P(t, d); o2.lineTo(X(...q), Y(...q)); } o2.closePath(); o2.fill(); }
     o2.globalAlpha = 1; o2.globalCompositeOperation = 'destination-in';   // some aos poucos para longe do vão
     const meio = P(.5, 0), mx = X(...meio), my = Y(...meio), rr = FUNDO * 80 * K, fade = o2.createRadialGradient(mx, my, 0, mx, my, rr);
     fade.addColorStop(0, 'rgba(0,0,0,' + aberta + ')'); fade.addColorStop(1, 'rgba(0,0,0,0)'); o2.fillStyle = fade; o2.fillRect(0, 0, W, H);
