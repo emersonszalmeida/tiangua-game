@@ -12,6 +12,13 @@
 - Sem esse arquivo, `mundo_mapa.html` e `mundo.html` usam sozinhos o personagem ANTIGO (`sprites7.js`/`idles.js`/`personagem.js` + `personagem_reserva.js`), sem soco/dano/morte: o resto do jogo funciona igual. Com o arquivo presente, nada muda.
 - Pendente: no computador do trabalho, commitar e enviar `animacao3d/sprites_manifest.js` (ou a pasta toda).
 
+## ▶ LUZ DO QUARTO — onde parou (2026-11-29)
+- Tudo em `LUZ_PINTA` (`mundo_mapa_editor.js`), chamada pelo `mundo_mapa.html` para cada lâmpada (passa a força a0 da luz).
+- **Molde pelos pixels:** a cada quadro o `itensCasa` grava em `window.SPR_PAREDE` cada peça de parede/coluna desenhada (imagem, posição, profundidade d e a parede/vértice dono). A luz do cômodo = piso da sala + FACE das peças de dentro (sem o contorno escuro do topo), montado na ordem de desenho; as peças de fora apagam a luz nos pixels delas (porta aberta: o vão transparente da imagem deixa passar).
+- **Luz que sai pela porta aberta:** faixa RETA (bordas paralelas) que sai do pé de cada batente (cantos lidos do desenho da porta por `cantosDoVao`), começa na linha da parede, some aos poucos (FUNDO = 1,8 tile) e cresce com a animação da porta (fechada = sem luz). Qualquer parede/pilar desenhado por cima esconde a faixa.
+- Aprovado pelo dono: luz da porta reta, sem luz acima da porta, contorno do topo escuro, sem vazamento na parede da oficina. Testar no jogo: a lâmpada pisca de propósito (`pisca: true`).
+- Mexer no `mundo_mapa.html` direto e também no `mundo.html` (o `faz_mundo_mapa.mjs` gera um do outro; o gancho do `SPR_PAREDE` está nos dois).
+
 ## ▶ CASA: FOLHA FINAL (2026-11-19) — LER PRIMEIRO
 - **Uma única fonte de arte:** `arte_casa/casa/casa_folha_final.png` (o dono exporta do editor-pixel e sobrescreve este arquivo; o git guarda as versões antigas — todas as folhas `exportado_*`, `desenho17..22`, `portas_animadas` etc. foram APAGADAS de propósito a pedido dele).
 - **Extrator:** `node casa_pecas_extrai2.mjs` (sem argumento) lê essa folha, regera `casa_pecas_dados.js` e uma PNG por peça em `arte_casa/casa/pecas/<tipo>/` (1_paredes, 2_colunas, 3_porta_alta, 4_porta_media, 5_porta_media_perna_alta), cada pasta com `_folha.png` para abrir no editor. Posições fixas (caixas exatas) no próprio script.
