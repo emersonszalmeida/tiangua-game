@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Corpo realista (Mixamo)</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui;display:flex;flex-direction:column;align-items:center}#top{padding:10px 14px;text-align:center;line-height:1.6}
+button{background:#3a342e;color:#ddd;border:1px solid #000;border-radius:4px;padding:4px 10px;cursor:pointer;margin:2px}button.on{background:#c98a2b;color:#000}
+#duas{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}canvas{border:2px solid #000;background:#3a4a30;cursor:grab;touch-action:none}#px{image-rendering:pixelated}#lisa{background:radial-gradient(#4a5a42,#2f3a2a)}</style></head><body>
+<div id="top"><b>Corpo realista do Mixamo → pixel</b> · Pose: <span id="poses"></span><br><span style="color:#999">Arraste para girar. Esquerda: o modelo 3D, direita: como fica no jogo (63 px de altura, ampliado 6×).</span> <span id="inf" style="color:#999"></span></div>
+<div id="duas"><canvas id="lisa" width="480" height="560"></canvas><canvas id="px"></canvas></div>
+<script src="three.min.js"></script><script src="corpo/ch36.js"></script>
+<script src="corpo/clipe_andar.js"></script><script src="corpo/clipe_correr.js"></script><script src="corpo/clipe_luta.js"></script><script src="corpo/clipe_morrer.js"></script><script src="corpo/clipe_jab.js"></script><script src="corpo3d.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const C = criaCorpo({ semCabelo: Q.has('semcabelo'), engrossa: Q.get('engrossa') ? +Q.get('engrossa') : 1 }), T = THREE, Z = 6, px = document.getElementById('px'); px.width = C.FW * Z; px.height = C.FH * Z; const pcx = px.getContext('2d'); pcx.imageSmoothingEnabled = false;
+const lisa = document.getElementById('lisa'), r2 = new T.WebGLRenderer({ canvas: lisa, antialias: true, alpha: true }); r2.setSize(480, 560, false); r2.setClearColor(0, 0);
+const c2 = new T.OrthographicCamera(-1.05, 1.05, 1.225, -1.225, .1, 20), amb = new T.AmbientLight(0xffffff, .55); C.cena.add(amb);
+const tmp = document.createElement('canvas'); tmp.width = C.FW; tmp.height = C.FH; const tx = tmp.getContext('2d');
+const POSES = { parado: ['Parado', CLIPE_ANDAR, 'parado'], andar: ['Andando', CLIPE_ANDAR, 1.2], correr: ['Correndo', CLIPE_CORRER, 1], luta: ['Guarda', CLIPE_LUTA, 1], jab: ['Jab + cruzado', CLIPE_JAB, 1], morrer: ['Morrer', CLIPE_MORRER, 1] };
+let pose = 'parado', yaw = 330, el = 15, t0 = performance.now(), parada = 8;
+// "parado": o quadro do andar em que os pés ficam mais juntos
+{ let melhor = 1e9; for (let f = 0; f < CLIPE_ANDAR.n; f++) { C.aplica(CLIPE_ANDAR, f); const p = n => new T.Vector3().setFromMatrixPosition(C.ossos[C.ossos.findIndex(b => b.name === n)].matrixWorld); const d = p('LeftFoot').distanceTo(p('RightFoot')); if (d < melhor) { melhor = d; parada = f; } } }
+const ds = document.getElementById('poses'); for (const [k, v] of Object.entries(POSES)) { const b = document.createElement('button'); b.textContent = v[0]; b.onclick = () => { pose = k; t0 = performance.now(); [...ds.children].forEach(x => x.className = x === b ? 'on' : ''); }; if (k === pose) b.className = 'on'; ds.appendChild(b); }
+const ANG = [0, 45, 90, 135, 180, -135, -90, -45], NOM = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
+function quadro(agora) {
+  const t = Math.max(0, (agora - t0) / 1000), [, clip, v] = POSES[pose]; C.aplica(clip, v === 'parado' ? parada : (t * 30 * v) % clip.n);
+  const dirIdx = ANG.findIndex(a => Math.abs((((a + yaw) % 360) + 540) % 360 - 180) <= 22.5);
+  // liso
+  C.malha.material = new T.MeshLambertMaterial({ color: 0xcfcbc5 }); C.luz.visible = true; amb.visible = true; C.raiz.rotation.y = 0; C.raiz.updateMatrixWorld(true);
+  const e = el * Math.PI / 180, y = yaw * Math.PI / 180; c2.position.set(Math.sin(y) * Math.cos(e) * 6, .9 + Math.sin(e) * 6, Math.cos(y) * Math.cos(e) * 6); c2.lookAt(0, .9, 0); r2.render(C.cena, c2); C.malha.material.dispose();
+  // pixel
+  amb.visible = false; C.raiz.rotation.y = ANG[Math.max(0, dirIdx)] * Math.PI / 180; C.raiz.updateMatrixWorld(true);
+  tx.putImageData(new ImageData(C.pixelArt(), C.FW, C.FH), 0, 0); pcx.fillStyle = '#3a4a30'; pcx.fillRect(0, 0, px.width, px.height); pcx.drawImage(tmp, 0, 0, px.width, px.height);
+  document.getElementById('inf').textContent = ' · virado para ' + NOM[Math.max(0, dirIdx)]; requestAnimationFrame(quadro);
+}
+let arr = null; for (const c of [lisa, px]) { c.onpointerdown = e => { arr = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (!arr) return; yaw -= (e.clientX - arr[0]) * .6; el = Math.max(-10, Math.min(60, el + (e.clientY - arr[1]) * .3)); arr = [e.clientX, e.clientY]; }; c.onpointerup = () => arr = null; }
+requestAnimationFrame(quadro);
+</script></body></html>

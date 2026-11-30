@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ver animação Mixamo</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui;display:flex;flex-direction:column;align-items:center}
+#top{padding:10px 14px;text-align:center;line-height:1.6}button{background:#3a342e;color:#ddd;border:1px solid #000;border-radius:4px;padding:4px 10px;cursor:pointer;margin:2px}button.on{background:#c98a2b;color:#000}
+#duas{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}canvas{border:2px solid #000;background:#3a4a30;cursor:ew-resize;touch-action:none}#px{image-rendering:pixelated}</style></head><body>
+<div id="top"><b>Animação do Mixamo</b> <button onclick="location.search='?anim=jab'">Jab + Cruzado</button><button onclick="location.search='?anim=morrer'">Morrer</button><button onclick="location.search='?anim=luta'">Guarda (idle)</button><button onclick="location.search='?anim=andar'">Andar</button><button onclick="location.search='?anim=correr'">Correr</button> — arraste em qualquer um dos dois para girar o boneco · <button id="bPlay" class="on">⏸ Pausar</button> velocidade <button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1" class="on">1×</button>
+ · quadro <span id="qd"></span><br><span style="color:#999">Esquerda: como fica no jogo (55 px de altura, ampliado 8×) · Direita: o manequim liso</span></div>
+<div id="duas"><canvas id="px"></canvas><canvas id="lisa" width="480" height="480"></canvas></div>
+<script src="three.min.js"></script><script src="boneco.js"></script><script src="mixamo.js"></script><script src="mixamo/jab_cross.js"></script><script src="mixamo/dying.js"></script><script src="mixamo/luta.js"></script><script src="mixamo/andar.js"></script><script src="mixamo/correr.js"></script>
+<script>
+const Z = 8, px = document.getElementById('px'); px.width = FW * Z; px.height = FH * Z; const pc = px.getContext('2d'); pc.imageSmoothingEnabled = false;
+const tmp = document.createElement('canvas'); tmp.width = FW; tmp.height = FH; const tx = tmp.getContext('2d');
+const lisa = document.getElementById('lisa'), r2 = new T.WebGLRenderer({ canvas: lisa, antialias: true, alpha: true }); r2.setSize(480, 480, false); r2.setClearColor(0, 0);
+const c2 = new T.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, .1, 20), amb = new T.AmbientLight(0xffffff, .55); cena.add(amb);
+const chao = new T.Mesh(new T.CircleGeometry(.55, 40), new T.MeshBasicMaterial({ color: 0x24301f })); chao.rotation.x = -Math.PI / 2; chao.position.y = .002; cena.add(chao);
+const suave = new Map(); for (const p of partes) suave.set(p, new T.MeshLambertMaterial({ color: p.cls === 'cueca' ? 0x8a8782 : 0xcfcbc5 }));
+const CLIPES = { jab: MIXAMO_JAB_CROSS, morrer: MIXAMO_DYING, luta: MIXAMO_LUTA, andar: MIXAMO_ANDAR, correr: MIXAMO_CORRER };
+let yaw = 330, vel = 1, tocando = true, t = 0, ult = performance.now();
+function desenha() {
+  const C = CLIPES[new URLSearchParams(location.search).get("anim") || "jab"], f = t * C.fps; const fq = ((f % C.frames.length) + C.frames.length) % C.frames.length; poseMixamo(C, fq); document.getElementById("qd").textContent = (Math.floor(fq) + 1) + ' / ' + C.frames.length;
+  chao.visible = amb.visible = true; luz.visible = true; for (const p of partes) p.mesh.material = suave.get(p);
+  const el = 22 * Math.PI / 180, y = yaw * Math.PI / 180, d = 6; c2.position.set(Math.sin(y) * Math.cos(el) * d, .9 + Math.sin(el) * d, Math.cos(y) * Math.cos(el) * d); c2.lookAt(0, .9, 0); r2.render(cena, c2);
+  chao.visible = amb.visible = false; camera(yaw); tx.putImageData(new ImageData(pixelArt(), FW, FH), 0, 0); pc.fillStyle = '#3a4a30'; pc.fillRect(0, 0, px.width, px.height); pc.drawImage(tmp, 0, 0, px.width, px.height);
+}
+function laco(agora) { const dt = Math.max(0, Math.min(.05, (agora - ult) / 1000)); ult = agora; if (tocando) t += dt * vel; desenha(); requestAnimationFrame(laco); }
+let arr = null; for (const c of [px, lisa]) { c.onpointerdown = e => { arr = e.clientX; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (arr == null) return; yaw -= (e.clientX - arr) * .6; arr = e.clientX; }; c.onpointerup = () => arr = null; }
+document.getElementById('bPlay').onclick = e => { tocando = !tocando; e.target.textContent = tocando ? '⏸ Pausar' : '▶ Tocar'; e.target.className = tocando ? 'on' : ''; };
+document.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => { vel = +b.dataset.v; document.querySelectorAll('button[data-v]').forEach(x => x.className = x === b ? 'on' : ''); });
+addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); document.getElementById('bPlay').click(); } if (e.key === 'ArrowLeft') yaw -= 15; if (e.key === 'ArrowRight') yaw += 15; });
+requestAnimationFrame(laco);
+</script></body></html>

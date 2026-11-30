@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>teste</title></head><body>
+<script src="three.min.js"></script><script src="boneco.js"></script><script src="mixamo.js"></script><script src="mixamo/jab_cross.js"></script>
+<script>
+// erro angular (graus) entre a direção de cada segmento do boneco e a do Mixamo, em todos os quadros
+const C = MIXAMO_JAB_CROSS, seg = { braçoE: ['ombroE','cotE'], antebE: ['cotE','pulsoE'], braçoD: ['ombroD','cotD'], antebD: ['cotD','pulsoD'], coxaE: ['coxaE','joeE'], canelaE: ['joeE','tornE'], coxaD: ['coxaD','joeD'], canelaD: ['joeD','tornD'] };
+const ours = { braçoE: [lados[1].ombro, lados[1].cotovelo], antebE: [lados[1].cotovelo, null, [0,-.255,0]], braçoD: [lados[-1].ombro, lados[-1].cotovelo], antebD: [lados[-1].cotovelo, null, [0,-.255,0]], coxaE: [lados[1].quad, lados[1].joelho], canelaE: [lados[1].joelho, lados[1].tornozelo], coxaD: [lados[-1].quad, lados[-1].joelho], canelaD: [lados[-1].joelho, lados[-1].tornozelo] };
+const res = {}; const a = new T.Vector3(), b = new T.Vector3();
+for (const modo of ['pos', 'quat']) { res[modo] = {}; for (let f = 0; f < C.frames.length; f++) { (modo === 'pos' ? poseMixamoPos : poseMixamo)(C, f);
+  for (const k in seg) { const [A, B] = seg[k], F = C.frames[f], dm = new T.Vector3(...F[B]).sub(new T.Vector3(...F[A])).normalize(); const [o1, o2, off] = ours[k]; o1.getWorldPosition(a); (o2 ? o2.getWorldPosition(b) : b.copy(o1.localToWorld(new T.Vector3(...off)))); const dn = b.clone().sub(a).normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, dm.dot(dn)))) * 180 / Math.PI; (res[modo][k] ||= []).push(ang); } } }
+for (const modo in res) console.log(modo, Object.entries(res[modo]).map(([k, v]) => k + ' média ' + (v.reduce((x, y) => x + y) / v.length).toFixed(1) + '° máx ' + Math.max(...v).toFixed(0) + '°').join(' | '));
+</script></body></html>

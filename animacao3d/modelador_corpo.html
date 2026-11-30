@@ -1,0 +1,112 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Modelador do corpo</title>
+<style>
+body{margin:0;background:#1d1a17;color:#ddd;font:13px system-ui;display:flex;height:100vh;overflow:hidden}
+#vistas{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;overflow:auto}
+#barra{padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+button{background:#3a342e;color:#ddd;border:1px solid #000;border-radius:4px;padding:4px 10px;cursor:pointer}button.on{background:#c98a2b;color:#000}button:hover{filter:brightness(1.2)}
+#duas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;padding:4px}canvas{border:2px solid #000;cursor:grab;touch-action:none}#lisa{background:radial-gradient(#4a5a42,#2f3a2a)}#px{image-rendering:pixelated;background:#3a4a30}
+#painel{width:340px;background:#25211d;border-left:1px solid #000;overflow-y:auto;padding:8px 12px 30px}
+h3{margin:14px 0 4px;font-size:13px;color:#e0a550;border-bottom:1px solid #443b32;padding-bottom:3px}
+.lin{display:grid;grid-template-columns:118px 1fr 44px;align-items:center;gap:6px;margin:3px 0}.lin input[type=range]{width:100%}.lin b{font-weight:400;text-align:right;color:#aaa}
+.cor{display:grid;grid-template-columns:62px repeat(6,1fr);gap:3px;align-items:center;margin:3px 0}.cor input{width:100%;height:22px;padding:0;border:1px solid #000;background:none}
+small{color:#999}
+</style></head><body>
+<div id="vistas">
+  <div id="barra"><span id="poses"></span><span style="margin-left:10px">Direção:</span> <span id="dirs"></span> <label><input type="checkbox" id="mov" checked> animar</label> <span id="inf" style="color:#999"></span></div>
+  <div id="duas"><canvas id="lisa" width="420" height="520"></canvas><canvas id="px"></canvas></div>
+  <small style="padding:6px 14px;text-align:center">Arraste a imagem 3D (esquerda) para girar. À direita: como fica no jogo (pixel, ampliado 6×). A cor da imagem 3D é cinza só para ver o volume.</small>
+</div>
+<div id="painel">
+  <div style="display:flex;gap:5px;flex-wrap:wrap">
+    <button id="bdesf">Desfazer (Ctrl+Z)</button><button id="bbaixa">Baixar .json</button><button id="babre">Abrir .json</button><button id="breset">Voltar ao padrão</button><input type="file" id="arq" accept=".json" hidden>
+  </div>
+  <small>Salva sozinho neste navegador. O arquivo .json serve para eu pôr no jogo.</small>
+  <div id="ctrls"></div>
+</div>
+<script src="three.min.js"></script><script src="corpo/ch36.js"></script>
+<script src="corpo/clipe_andar.js"></script><script src="corpo/clipe_correr.js"></script><script src="corpo/clipe_luta.js"></script><script src="corpo3d.js"></script>
+<script>
+const T = THREE, Z = 6, LS = 'modelo_corpo_v1';
+const PADRAO = {
+  geral: { engrossa: 1.5, tons: 3, cabecaX: 2.4, cabecaY: 1.9, cabecaZ: 2.2, perna: .55, braco: .88, larguraTorso: 1.45, profTorso: .85, ombros: 4, barriga: -4 },
+  ec: { tronco: 3.5, pelve: 3, manga: 7, braco: 7, antebraco: 6.5, mao: 3, coxa: 5, canela: 6, pe: 3, cabeca: 1.5, cabelo: 2 },
+  cores: {
+    pele: { tons: ['#b4896e', '#c19276', '#ddb8a3', '#eac2aa'], contorno: '#6e4e39', linha: '#9c7458' },
+    camisa: { tons: ['#4b4936', '#6e6a52', '#9c9873', '#b3af8a'], contorno: '#4b4936', linha: '#5e5a44' },
+    calca: { tons: ['#1c252e', '#2a333b', '#353e47', '#4e5a66'], contorno: '#1c252e', linha: '#242d36' },
+    sapato: { tons: ['#211812', '#382c20', '#533127', '#68533e'], contorno: '#211812', linha: '#2a1e16' },
+    cabelo: { tons: ['#362826', '#4e3f3e', '#5e4e4d', '#76625f'], contorno: '#362826', linha: '#3f302e' } }
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+let P = clone(PADRAO); try { const sv = JSON.parse(localStorage.getItem(LS) || 'null'); if (sv && sv.geral) P = { geral: { ...PADRAO.geral, ...sv.geral }, ec: { ...PADRAO.ec, ...sv.ec }, cores: { ...clone(PADRAO.cores), ...sv.cores } }; } catch (e) { }
+const GER = [
+  ['Cabeça · largura', 'cabecaX', .8, 3.2, .05, '×'], ['Cabeça · altura', 'cabecaY', .8, 3.2, .05, '×'], ['Cabeça · profundidade', 'cabecaZ', .8, 3.2, .05, '×'],
+  ['Pernas · comprimento', 'perna', .3, 1.2, .01, '×'], ['Braços · comprimento', 'braco', .5, 1.3, .01, '×'],
+  ['Torso · largura', 'larguraTorso', .8, 1.8, .01, '×'], ['Torso · profundidade', 'profTorso', .6, 1.3, .01, '×'], ['Braços afastados do corpo', 'ombros', -4, 14, .5, ' cm'], ['Barriga (frente)', 'barriga', -10, 10, .25, ' cm'], ['Engrossar tudo', 'engrossa', 0, 3, .05, '×'], ['Tons de cor (2 a 4)', 'tons', 2, 4, 1, '']
+];
+const ECS = [['Tronco', 'tronco'], ['Cintura/quadril', 'pelve'], ['Manga', 'manga'], ['Braço', 'braco'], ['Antebraço', 'antebraco'], ['Mão', 'mao'], ['Coxa', 'coxa'], ['Canela', 'canela'], ['Pé', 'pe'], ['Cabeça (pele)', 'cabeca'], ['Cabelo', 'cabelo']];
+const CLASSES = [['Pele', 'pele'], ['Camisa', 'camisa'], ['Calça', 'calca'], ['Sapato', 'sapato'], ['Cabelo', 'cabelo']];
+const opcDe = () => {
+  const g = P.geral, ec = {}; for (const [, k] of ECS) { if (k === 'manga' || k === 'braco' || k === 'antebraco' || k === 'mao' || k === 'coxa' || k === 'canela' || k === 'pe') { ec[k + 'E'] = P.ec[k]; ec[k + 'D'] = P.ec[k]; } else ec[k] = P.ec[k]; }
+  return { engrossa: g.engrossa, tons: g.tons, cabeca: [g.cabecaX, g.cabecaY, g.cabecaZ], escalaOssos: { UpLeg: g.perna, Arm: g.braco }, larguraTorso: g.larguraTorso, profTorso: g.profTorso, ombros: g.ombros, barriga: g.barriga, ec, cores: P.cores };
+};
+// ----- painel -----
+const ctr = document.getElementById('ctrls'), refs = [];
+function secao(t) { const h = document.createElement('h3'); h.textContent = t; ctr.appendChild(h); }
+function slider(nome, grp, k, mn, mx, st, un) {
+  const d = document.createElement('div'); d.className = 'lin'; const l = document.createElement('span'); l.textContent = nome; const r = document.createElement('input'); r.type = 'range'; r.min = mn; r.max = mx; r.step = st; const v = document.createElement('b');
+  const mostra = () => v.textContent = (+P[grp][k]).toFixed(st < 1 ? (st < .1 ? 2 : 1) : 0) + un;
+  r.oninput = () => { P[grp][k] = +r.value; mostra(); agendaRecria(); }; r.onchange = () => { empilha(); salva(); };
+  r.ondblclick = () => { const p = PADRAO[grp][k]; P[grp][k] = p; r.value = p; mostra(); agendaRecria(); empilha(); salva(); };
+  d.append(l, r, v); ctr.appendChild(d); refs.push(() => { r.value = P[grp][k]; mostra(); });
+}
+secao('Proporções (duplo clique em um controle = valor padrão)'); for (const [n, k, a, b, s, u] of GER) slider(n, 'geral', k, a, b, s, u);
+secao('Espessura de cada parte (cm)'); for (const [n, k] of ECS) slider(n, 'ec', k, -2, 12, .25, ' cm');
+secao('Cores (4 tons, contorno e linha entre peças)');
+for (const [n, k] of CLASSES) {
+  const d = document.createElement('div'); d.className = 'cor'; const l = document.createElement('span'); l.textContent = n; d.appendChild(l); const ins = [];
+  const campos = [['tons', 0], ['tons', 1], ['tons', 2], ['tons', 3], ['contorno'], ['linha']];
+  for (const [campo, i] of campos) { const c = document.createElement('input'); c.type = 'color'; c.title = campo === 'tons' ? 'tom ' + (i + 1) + (i === 0 ? ' (mais escuro, só com 4 tons)' : '') : campo; c.oninput = () => { if (campo === 'tons') P.cores[k].tons[i] = c.value; else P.cores[k][campo] = c.value; agendaRecria(); }; c.onchange = () => { empilha(); salva(); }; d.appendChild(c); ins.push([c, campo, i]); }
+  ctr.appendChild(d); refs.push(() => ins.forEach(([c, campo, i]) => c.value = campo === 'tons' ? P.cores[k].tons[i] : P.cores[k][campo]));
+}
+const mostraTudo = () => refs.forEach(f => f());
+// ----- desfazer / salvar -----
+const hist = []; let ultimo = JSON.stringify(P);
+function empilha() { const s = JSON.stringify(P); if (s === ultimo) return; hist.push(ultimo); if (hist.length > 100) hist.shift(); ultimo = s; }
+function desfaz() { if (!hist.length) return; Object.assign(P, JSON.parse(hist.pop())); ultimo = JSON.stringify(P); religa(); mostraTudo(); recria(); salva(); }
+function salva() { try { localStorage.setItem(LS, JSON.stringify(P)); } catch (e) { } }
+function religa() { /* os controles guardam referência ao objeto P: reaponta */ }
+document.getElementById('bdesf').onclick = desfaz; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfaz(); } });
+document.getElementById('breset').onclick = () => { empilha(); Object.assign(P, clone(PADRAO)); empilha(); mostraTudo(); recria(); salva(); };
+document.getElementById('bbaixa').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P, null, 1)], { type: 'application/json' })); a.download = 'modelo_corpo.json'; a.click(); };
+document.getElementById('babre').onclick = () => document.getElementById('arq').click();
+document.getElementById('arq').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); empilha(); Object.assign(P, { geral: { ...PADRAO.geral, ...j.geral }, ec: { ...PADRAO.ec, ...j.ec }, cores: { ...clone(PADRAO.cores), ...j.cores } }); empilha(); mostraTudo(); recria(); salva(); } catch (er) { alert('Arquivo inválido'); } e.target.value = ''; };
+// ----- corpo -----
+let C = null, tx, tmp, amb, parada = 8, pose = 'parado', yaw = 330, el = 15, t0 = performance.now(), tim = null;
+const lisa = document.getElementById('lisa'), r2 = new T.WebGLRenderer({ canvas: lisa, antialias: true, alpha: true }); r2.setSize(420, 520, false); r2.setClearColor(0, 0);
+const c2 = new T.OrthographicCamera(-1.05, 1.05, 1.3, -1.3, .1, 20), px = document.getElementById('px'), pcx = px.getContext('2d');
+const lisoM = new T.MeshLambertMaterial({ color: 0xcfcbc5 });
+function recria() { if (C) C.descarta(); C = criaCorpo(opcDe()); amb = new T.AmbientLight(0xffffff, .55); C.cena.add(amb); px.width = C.FW * Z; px.height = C.FH * Z; pcx.imageSmoothingEnabled = false; tmp = document.createElement('canvas'); tmp.width = C.FW; tmp.height = C.FH; tx = tmp.getContext('2d');
+  let melhor = 1e9; for (let f = 0; f < CLIPE_ANDAR.n; f++) { C.aplica(CLIPE_ANDAR, f); const p = n => new T.Vector3().setFromMatrixPosition(C.ossos[C.ossos.findIndex(b => b.name === n)].matrixWorld); const d = p('LeftFoot').distanceTo(p('RightFoot')); if (d < melhor) { melhor = d; parada = f; } } }
+function agendaRecria() { clearTimeout(tim); tim = setTimeout(recria, 70); }
+const POSES = { parado: ['Parado', CLIPE_ANDAR, 'parado'], andar: ['Andando', CLIPE_ANDAR, 1.2], correr: ['Correndo', CLIPE_CORRER, 1], luta: ['Guarda', CLIPE_LUTA, 1] };
+const ds = document.getElementById('poses'); for (const [k, v] of Object.entries(POSES)) { const b = document.createElement('button'); b.textContent = v[0]; b.onclick = () => { pose = k; t0 = performance.now(); [...ds.children].forEach(x => x.className = x === b ? 'on' : ''); }; if (k === pose) b.className = 'on'; ds.appendChild(b); }
+const ANG = [0, 45, 90, 135, 180, -135, -90, -45], NOM = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW']; let dirFixa = null;
+const dd = document.getElementById('dirs'); { const b0 = document.createElement('button'); b0.textContent = 'livre'; b0.className = 'on'; b0.onclick = () => { dirFixa = null; mk(); }; dd.appendChild(b0); NOM.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { dirFixa = i; mk(); }; dd.appendChild(b); }); }
+function mk() { [...dd.children].forEach((b, i) => b.className = (dirFixa === null ? i === 0 : i === dirFixa + 1) ? 'on' : ''); }
+function quadro(agora) {
+  if (C) {
+    const t = Math.max(0, (agora - t0) / 1000), [, clip, v] = POSES[pose], mov = document.getElementById('mov').checked; C.aplica(clip, v === 'parado' ? parada : mov ? (t * 30 * v) % clip.n : 8);
+    const dirIdx = dirFixa !== null ? dirFixa : Math.max(0, ANG.findIndex(a => Math.abs((((a + yaw) % 360) + 540) % 360 - 180) <= 22.5));
+    C.malha.material = lisoM; C.luz.visible = true; amb.visible = true; C.raiz.rotation.y = 0; C.raiz.updateMatrixWorld(true);
+    const e = el * Math.PI / 180, y = (dirFixa !== null ? -ANG[dirFixa] + 0 : yaw) * Math.PI / 180; c2.position.set(Math.sin(y) * Math.cos(e) * 6, .9 + Math.sin(e) * 6, Math.cos(y) * Math.cos(e) * 6); c2.lookAt(0, .9, 0); r2.render(C.cena, c2);
+    amb.visible = false; C.raiz.rotation.y = ANG[dirIdx] * Math.PI / 180; C.raiz.updateMatrixWorld(true);
+    tx.putImageData(new ImageData(C.pixelArt(), C.FW, C.FH), 0, 0); pcx.fillStyle = '#3a4a30'; pcx.fillRect(0, 0, px.width, px.height); pcx.drawImage(tmp, 0, 0, px.width, px.height);
+    document.getElementById('inf').textContent = ' · ' + NOM[dirIdx];
+  }
+  requestAnimationFrame(quadro);
+}
+let arr = null; for (const c of [lisa, px]) { c.onpointerdown = e => { arr = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (!arr) return; dirFixa = null; mk(); yaw -= (e.clientX - arr[0]) * .6; el = Math.max(-10, Math.min(60, el + (e.clientY - arr[1]) * .3)); arr = [e.clientX, e.clientY]; }; c.onpointerup = () => arr = null; }
+// os controles precisam apontar para o P atual: P é reatribuído no desfazer, então os sliders usam P.geral/P.ec lidos na hora
+mostraTudo(); recria(); requestAnimationFrame(quadro);
+</script></body></html>

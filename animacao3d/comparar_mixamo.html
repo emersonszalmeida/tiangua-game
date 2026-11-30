@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>comparar mixamo</title><style>body{margin:0;background:#5a5a6e}canvas{display:block}</style></head><body><canvas id="cn"></canvas>
+<script src="three.min.js"></script><script src="boneco.js"></script><script src="mixamo.js"></script><script src="mixamo/jab_cross.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), SEL = (Q.get('f') || '0,8,16,22,28,34,42,52').split(',').map(Number), YAWS = (Q.get('yaw') || '0,300').split(',').map(Number), W = 240, H = 300;
+const cn = document.getElementById('cn'); cn.width = SEL.length * W; cn.height = H * YAWS.length; const xx = cn.getContext('2d');
+const rr = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rr.setSize(W, H); rr.setClearColor(0, 0);
+const cm = new T.OrthographicCamera(-.85 * W / H * 1.15, .85 * W / H * 1.15, .85 * 1.15, -.85 * 1.15, .1, 20);
+cena.add(new T.AmbientLight(0xffffff, .6)); luz.visible = true;
+for (const p of partes) p.mesh.material = new T.MeshLambertMaterial({ color: p.cls === 'cueca' ? 0x8a8782 : 0xcfcbc5, transparent: true, opacity: .8 });
+const LIG = [['quadril','peito'],['peito','pescoco'],['pescoco','cabeca'],['ombroE','cotE'],['cotE','pulsoE'],['ombroD','cotD'],['cotD','pulsoD'],['ombroE','ombroD'],['coxaE','joeE'],['joeE','tornE'],['tornE','pontaE'],['coxaD','joeD'],['joeD','tornD'],['tornD','pontaD'],['coxaE','coxaD']];
+const geo = new T.BufferGeometry(), pos = new Float32Array(LIG.length * 6); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+const linhas = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0xff2a2a, depthTest: false })); linhas.renderOrder = 10; linhas.frustumCulled = false; cena.add(linhas);
+YAWS.forEach((yw, r) => SEL.forEach((k, i) => {
+  (Q.get('m') === 'pos' ? poseMixamoPos : poseMixamo)(MIXAMO_JAB_CROSS, k);
+  const F = MIXAMO_JAB_CROSS.frames[k], hq = new T.Vector3(); quadril.getWorldPosition(hq), q0 = F.quadril;
+  LIG.forEach(([a, b], j) => { for (const [m, key] of [[0, a], [1, b]]) { const p = F[key]; pos.set([p[0] - q0[0] + hq.x, p[1] - q0[1] + hq.y, p[2] - q0[2] + hq.z], j * 6 + m * 3); } });
+  geo.attributes.position.needsUpdate = true;
+  const el = 22 * Math.PI / 180, y = yw * Math.PI / 180, d = 6; cm.position.set(Math.sin(y) * Math.cos(el) * d, .9 + Math.sin(el) * d, Math.cos(y) * Math.cos(el) * d); cm.lookAt(0, .9, 0);
+  rr.render(cena, cm); xx.drawImage(rr.domElement, i * W, r * H); }));
+document.title = 'pronto';
+</script></body></html>

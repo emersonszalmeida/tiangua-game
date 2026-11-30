@@ -1,0 +1,20 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sprites gerados</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui}#top{padding:10px 14px;line-height:1.9}button{background:#3a342d;color:#ddd;border:1px solid #5a5148;border-radius:5px;padding:5px 11px;margin:0 2px;cursor:pointer}button.on{background:#c98a2b;color:#111}
+#g{display:grid;grid-template-columns:repeat(4,auto);gap:8px;padding:6px 14px;justify-content:start}.c{background:#2a2622;border:1px solid #4a423a;border-radius:8px;padding:6px;text-align:center;color:#aaa;font-size:12px}canvas{image-rendering:pixelated;display:block;background:#8a7a70}#fo{padding:6px 14px}#fo canvas{background:#8a7a70;max-width:100%}</style></head><body>
+<div id="top"><b>Sprites gerados dos modelos 3D</b> — tudo aqui é imagem 2D lida das folhas PNG (nada de 3D rodando). &nbsp; <span id="an"></span> &nbsp; <label><input type="checkbox" id="zm"> ampliar 6×</label><br><small id="info"></small></div>
+<div id="g"></div><div id="fo"><b>Folha da animação</b> (colunas = quadros, linhas = S, SE, E, NE, N, NW, W, SW)<br><canvas id="folha"></canvas></div>
+<script src="sprites_manifest.js"></script>
+<script>
+const DIRS = SPRITES.dirs, imgs = {}; let CW = 1, CH = 1; let anim = 'andar', Z = 3, t0 = performance.now();
+const an = document.getElementById('an'); for (const n of Object.keys(SPRITES.anims)) { const b = document.createElement('button'); b.textContent = n; b.id = 'b_' + n; b.onclick = () => { anim = n; t0 = performance.now(); mostra(); }; an.appendChild(b); const im = new Image(); im.src = SPRITES.anims[n].arquivo; imgs[n] = im; }
+const grade = document.getElementById('g'), cv = DIRS.map(d => { const w = document.createElement('div'); w.className = 'c'; const c = document.createElement('canvas'); w.appendChild(c); w.append(d); grade.appendChild(w); return c; });
+function tam() { Z = document.getElementById('zm').checked ? 6 : 3; mostra(); } document.getElementById('zm').onchange = tam;
+function mostra() { tam2(); for (const n in SPRITES.anims) document.getElementById('b_' + n).className = n === anim ? 'on' : ''; const a = SPRITES.anims[anim];
+  document.getElementById('info').textContent = anim + ': ' + a.frames + ' quadros · ' + (a.loop ? 'repete' : 'toca uma vez') + ' · ' + (a.ms.reduce((s, v) => s + v, 0) / 1000).toFixed(2) + ' s · célula ' + CW + '×' + CH + ' px';
+  const f = document.getElementById('folha'), im = imgs[anim]; const pinta = () => { f.width = im.naturalWidth; f.height = im.naturalHeight; f.getContext('2d').drawImage(im, 0, 0); f.style.width = Math.min(im.naturalWidth * 2, 1250) + 'px'; }; if (im.complete) pinta(); else im.onload = pinta; }
+function loop(ag) { const a = SPRITES.anims[anim], im = imgs[anim], tot = a.ms.reduce((s, v) => s + v, 0); let t = ag - t0; if (a.loop) t %= tot; else t %= tot + 1000; let k = 0, acc = 0; if (t >= tot) k = a.frames - 1; else for (; k < a.frames - 1; k++) { if (t < acc + a.ms[k]) break; acc += a.ms[k]; }
+  if (im.complete && im.naturalWidth) DIRS.forEach((d, r) => { const x = cv[r].getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, cv[r].width, cv[r].height); x.drawImage(im, k * CW, r * CH, CW, CH, 0, 0, CW * Z, CH * Z); });
+  requestAnimationFrame(loop); }
+function tam2() { [CW, CH] = SPRITES.anims[anim].cell; for (const c of cv) { c.width = CW * Z; c.height = CH * Z; } }
+tam(); requestAnimationFrame(loop);
+</script></body></html>

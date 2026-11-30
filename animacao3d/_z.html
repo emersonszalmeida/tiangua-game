@@ -1,0 +1,2 @@
+<body style="margin:0;background:#8a7a70"><canvas id=c></canvas><script src="sprites_manifest.js"></script><script>
+const a=SPRITES.anims.morrer,[w,h]=a.cell,im=new Image();im.src=a.arquivo;im.onload=()=>{const c=document.getElementById('c'),Z=3,cols=[8,10,13];c.width=w*Z*cols.length;c.height=h*Z*8;const x=c.getContext('2d');x.imageSmoothingEnabled=false;cols.forEach((k,i)=>{for(let r=0;r<8;r++)x.drawImage(im,k*w,r*h,w,h,i*w*Z,r*h*Z,w*Z,h*Z)})}</script>

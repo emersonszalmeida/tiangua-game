@@ -1,0 +1,7 @@
+import fs from 'node:fs'; import zlib from 'node:zlib';
+const b = fs.readFileSync('carros/sprites/NormalCar1_dirigir.png'); let p = 8, W, H, ct, idat = [];
+while (p < b.length) { const n = b.readUInt32BE(p), t = b.toString('ascii', p + 4, p + 8); if (t === 'IHDR') { W = b.readUInt32BE(p + 8); H = b.readUInt32BE(p + 12); ct = b[p + 17]; } if (t === 'IDAT') idat.push(b.subarray(p + 8, p + 8 + n)); p += 12 + n; }
+const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), st = W * bpp, px = Buffer.alloc(H * st);
+for (let y = 0; y < H; y++) { const f = raw[y * (st + 1)]; for (let x = 0; x < st; x++) { const v = raw[y * (st + 1) + 1 + x], a = x >= bpp ? px[y * st + x - bpp] : 0, u = y ? px[(y - 1) * st + x] : 0, c = x >= bpp && y ? px[(y - 1) * st + x - bpp] : 0; px[y * st + x] = (v + (f === 0 ? 0 : f === 1 ? a : f === 2 ? u : f === 3 ? (a + u) >> 1 : (() => { const pa = Math.abs(u - c), pb = Math.abs(a - c), pc = Math.abs(a + u - 2 * c); return pa <= pb && pa <= pc ? a : pb <= pc ? u : c; })())) & 255; } }
+const cw = 204, ch = 119, y0 = 30, y1 = 75;
+for (let d = 0; d < 16; d++) { const o = []; for (let q = 1; q < 4; q++) { let n = 0; for (let y = y0; y < y1; y++) for (let x = 60; x < 150; x++) { const i = ((d * ch + y) * W + x) * bpp, j = ((d * ch + y) * W + q * cw + x) * bpp; for (let k = 0; k < bpp; k++) if (px[i + k] !== px[j + k]) { n++; break; } } o.push(n); } console.log('dir', d, 'q0 vs q1,q2,q3 (região da cabine):', o.join(' ')); }

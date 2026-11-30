@@ -1,0 +1,36 @@
+<div id="anim">
+  <div id="aTop">
+    <button id="aFecha">← Voltar ao editor</button><i></i>
+    <label>Personagem <select id="aPers"></select></label><i></i>
+    <label>Animação <select id="aSel"></select></label>
+    <button id="aNova">+ Nova</button><button id="aDup">Duplicar</button><button id="aRen">Renomear</button><button id="aDel">Apagar</button><i></i>
+    <label>Quadros <input type="number" id="aN" min="2" max="120" value="12"></label>
+    <label>FPS <input type="number" id="aFps" min="1" max="60" value="12"></label>
+    <label title="Tamanho de cada quadro em pixels (vale para todas as animações). O personagem fica centralizado, com os pés a 2 px da borda de baixo.">Quadro <input type="number" id="aW" min="16" max="256" value="64"> × <input type="number" id="aH" min="16" max="256" value="64"></label>
+    <label title="De onde a luz vem, em graus na tela (225 = de cima à esquerda, 180 = da esquerda, 270 = de cima). Só afeta as peças com sombra dinâmica (por enquanto: braço da direita da tela).">Luz° <input type="number" id="aLuz" min="0" max="359" value="225"></label><label title="Ligado: a luz fica parada e a sombra/brilho mudam quando o osso gira. Desligado: a sombra gira junto com a peça (jeito antigo), para comparar."><input type="checkbox" id="aLuzFixa" checked> Luz fixa</label>
+    <label>Entre chaves <select id="aInt"><option value="linear">Linear</option><option value="suave">Suave</option><option value="degraus">Em degraus</option></select></label><i></i>
+    <button id="aPlay" title="Espaço">▶ Tocar</button><label><input type="checkbox" id="aLoop" checked> Repetir</label><label><input type="checkbox" id="aCeb" checked> Sombra do quadro anterior</label><label><input type="checkbox" id="aVeOssos" checked> Ver ossos</label>
+    <span style="flex:1"></span>
+    <button id="aLeva" title="Cria um desenho novo no editor de pixel com todos os quadros desta animação lado a lado, para você retocar pixel a pixel">✎ Levar para o editor de pixel</button><button id="aExpPng" title="Todos os quadros lado a lado, num PNG">Exportar spritesheet</button><label><input type="checkbox" id="aEsp" checked> com espelho (SE)</label><button id="aSalva">Salvar animações…</button><button id="aAbre">Abrir…</button>
+    <input type="file" id="aFile" accept=".json" style="display:none">
+  </div>
+  <div id="aMid">
+    <div id="aOssos">
+      <h4>Ossos</h4><div id="aLista"></div>
+      <h4>Osso selecionado: <span id="aNomeOsso" style="color:#fff"></span></h4>
+      <div class="row bM"><button id="mGira" class="on" title="Arraste no desenho para girar o osso">Girar</button><button id="mMove" title="Arraste no desenho para deslocar o osso">Mover</button><button id="mPivo" title="Arraste para mudar o ponto onde o osso gira (vale para todas as animações)">Pivô</button></div>
+      <div id="aNum">
+        <div class="row"><label>Girar° <input type="number" id="aR" step="1"></label></div>
+        <div class="row"><label>Mover X <input type="number" id="aDx" step="0.5"></label><label>Y <input type="number" id="aDy" step="0.5"></label></div>
+        <div class="row"><label>Escala X <input type="number" id="aSx" step="0.05"></label><label>Y <input type="number" id="aSy" step="0.05"></label></div>
+      </div>
+      <div class="row"><label title="Cada mudança já grava uma chave neste quadro"><input type="checkbox" id="aAuto" checked> Chave automática</label></div>
+      <div class="row"><button id="kOsso" title="I">◆ Chave (osso)</button><button id="kTodos" title="Shift+I">◆ Chave (todos)</button></div>
+      <div class="row"><button id="kApaga" title="Delete">✕ Apagar chave</button><button id="kZera">Zerar osso</button></div>
+      <div class="row"><button id="pCopia" title="Ctrl+C">Copiar pose</button><button id="pCola" title="Ctrl+V">Colar pose</button></div>
+      <div id="aRig"><div class="dica">←/→ troca de quadro · Espaço toca · Shift ao girar = passos de 15° · Ctrl+Z desfaz.<br>Escala: encurte a coxa (Y) para ela parecer vir em direção à câmera; a canela não encolhe junto.</div></div>
+    </div>
+    <div id="aView"><canvas id="aCv"></canvas><div id="aDica"></div></div>
+  </div>
+  <div id="aTL"><div id="aTLin"></div></div>
+</div>

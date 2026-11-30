@@ -1,0 +1,85 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Controlar o boneco</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui;display:flex;flex-direction:column;align-items:center}#info{padding:10px 14px;text-align:center;line-height:1.5}canvas{image-rendering:pixelated;display:block;border:2px solid #000}kbd{background:#3a342e;border:1px solid #000;border-radius:4px;padding:1px 6px}</style></head><body>
+<div id="info"><b>Controlar o boneco</b> — <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar nas 8 direções · <kbd>Shift</kbd>: correr · <kbd>L</kbd>: jab + cruzado (Mixamo) · <kbd>M</kbd>: morrer (Mixamo) · andar e correr são do Mixamo · <kbd>R</kbd>: levantar · depois do jab ele fica na guarda (qualquer tecla de andar sai) · solte tudo: parado<br><span id="est"></span></div>
+<canvas id="tela"></canvas>
+<script src="three.min.js"></script><script src="boneco.js"></script><script src="golpes.js"></script><script src="mixamo.js"></script><script src="mixamo/jab_cross.js"></script><script src="mixamo/dying.js"></script><script src="mixamo/luta.js"></script><script src="mixamo/andar.js"></script><script src="mixamo/correr.js"></script>
+<script>
+// ---------- tela: chão em pixels + boneco ----------
+const SW_ = 192, SH_ = 128, ESC = 5, EL = 22 * Math.PI / 180;
+const tela = document.getElementById('tela'); tela.width = SW_ * ESC; tela.height = SH_ * ESC; const tc = tela.getContext('2d'); tc.imageSmoothingEnabled = false;
+const buf = document.createElement('canvas'); buf.width = SW_; buf.height = SH_; const bc = buf.getContext('2d');
+const fig = document.createElement('canvas'); fig.width = FW; fig.height = FH; const fc = fig.getContext('2d');
+const CH1 = hex('#4a5d3a'), CH2 = hex('#42543a'), PONTO = hex('#58704a'), SOMBRA = 0.55;
+const GY = 100, CX = SW_ / 2, TOPO = GY - (FH / 2 + .88 * Math.cos(EL) * PPM);   // y do chão sob o boneco; topo do quadro do boneco
+function chao(px, pz) {
+  const img = bc.createImageData(SW_, SH_), d = img.data;
+  for (let y = 0; y < SH_; y++) for (let x = 0; x < SW_; x++) {
+    const wx = (x - CX) / PPM + px, wz = (y - GY) / (PPM * Math.sin(EL)) + pz, par = (Math.floor(wx) + Math.floor(wz)) & 1, h = ((Math.floor(wx * PPM) * 73856093) ^ (Math.floor(wz * PPM * Math.sin(EL)) * 19349663)) & 127;
+    let c = par ? CH1 : CH2; if (h === 0) c = PONTO;
+    // sombra do boneco: elipse no chão
+    const sx = (x - CX) / (10 * PPM / 31.4), sy = (y - GY) / (3.4 * PPM / 31.4); if (sx * sx + sy * sy < 1) c = c.map(v => Math.round(v * SOMBRA));
+    const i = (y * SW_ + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+  }
+  bc.putImageData(img, 0, 0);
+}
+// ---------- poses: parado, andar, correr ----------
+let anim = null;   // animação do Mixamo em andamento: { clip, f, ini, fim, mantem, deriva, yaw0, p0 }
+const ANIMS = { l: { depois: 'luta', clip: MIXAMO_JAB_CROSS, ini: 0, fim: MIXAMO_JAB_CROSS.frames.length - 1, mantem: false, deriva: false }, m: { clip: MIXAMO_DYING, depois: null, ini: 20, fim: 150, mantem: true, deriva: true } };
+const OSSOS = () => [quadril, tronco, pescoco, ...[-1, 1].flatMap(s => ['ombro', 'cotovelo', 'quad', 'joelho', 'tornozelo'].map(n => lados[s][n]))];
+const velClip = C => (C.frames[C.frames.length - 1].quadril[2] - C.frames[0].quadril[2]) / (C.frames.length - 1) * C.fps * H0 / C.frames[0].quadril[1];   // m/s do ciclo do Mixamo, na escala do boneco
+let modoAnt = 0, cicloF = 0;   // 0 parado, 1 andando, 2 correndo
+let luta = false, lutaF = 0, mistura = null, ultSnap = null;   // guarda parada em ciclo; transição suave entre poses
+const iniciaMistura = () => { if (ultSnap) mistura = { snap: ultSnap, t: 0, dur: .25 }; };
+function pousa() { quadril.position.y = H0; raiz.updateMatrixWorld(true); quadril.position.y = H0 - new T.Box3().setFromObject(raiz).min.y; raiz.updateMatrixWorld(true); }
+function resetaOssos() { for (const o of [quadril, tronco, pescoco]) o.quaternion.identity(); for (const s of [-1, 1]) for (const n of ['ombro', 'cotovelo', 'quad', 'joelho', 'tornozelo']) lados[s][n].quaternion.identity(); }
+let fase = 0, yaw = 0, alvoYaw = 0, px = 0, pz = 0, vel = 0, tempo = 0;
+function pose(corre, ritmo) {
+  const ph = fase, A = corre ? .8 : .45, B = corre ? .75 : .4, mov = Math.min(1, vel / 1.0), joe = corre ? 1.5 : .95;
+  quadril.position.y = H0 - .035 * mov + (.02 + (corre ? .02 : 0)) * mov * Math.cos(ph * 2) + .004 * (1 - mov) * Math.sin(tempo * 2);
+  quadril.rotation.y = .12 * mov * Math.sin(ph); tronco.rotation.y = -.16 * mov * Math.sin(ph); tronco.rotation.z = .03 * mov * Math.sin(ph); tronco.rotation.x = corre ? -.16 * mov : 0;
+  for (const s of [-1, 1]) {
+    const f = ph + (s > 0 ? 0 : Math.PI), L = lados[s];
+    L.quad.rotation.x = -A * Math.sin(f) * mov; L.joelho.rotation.x = .1 * mov + joe * Math.max(0, Math.cos(f)) * mov;
+    L.ombro.rotation.x = (s > 0 ? 1 : -1) * B * Math.sin(ph) * mov; L.cotovelo.rotation.x = -.35 - (corre ? .5 : .25) * mov * Math.max(0, (s > 0 ? -1 : 1) * Math.sin(ph)) - (corre ? .35 * mov : 0);
+    L.ombro.rotation.z = s * (.16 - .08 * mov); L.quad.rotation.z = s * .06 * (1 - mov);
+  }
+}
+// ---------- teclado ----------
+const teclas = new Set(); addEventListener('keydown', e => { { const kk = e.key.toLowerCase(); if ((kk === 'l' || kk === 'm') && !e.repeat && !anim) { const a = ANIMS[kk]; iniciaMistura(); luta = false; anim = { ...a, f: a.ini, yaw0: yaw, p0: [px, pz] }; } if (kk === 'r') { iniciaMistura(); anim = null; luta = false; } } teclas.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); }); addEventListener('keyup', e => teclas.delete(e.key.toLowerCase())); addEventListener('blur', () => teclas.clear());
+window.__teclas = teclas;
+const NOMES = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];   // para onde ele está virado (S = de frente para você)
+// ---------- laço ----------
+camera(0); let ult = performance.now();
+function quadro(agora) {
+  const dt = Math.min(.05, (agora - ult) / 1000); ult = agora; tempo += dt;
+  const k = n => teclas.has(n) ? 1 : 0, ax = (k('d') || k('arrowright')) - (k('a') || k('arrowleft')), az = (k('s') || k('arrowdown')) - (k('w') || k('arrowup')), corre = teclas.has('shift');
+  if ((ax || az) && luta && !anim) { luta = false; iniciaMistura(); }
+  const mexe = (ax || az) && !anim, vmax = mexe ? (corre ? 4.2 : 1.6) : 0;
+  vel += (vmax - vel) * Math.min(1, dt * (vmax > vel ? 8 : 4.5));   // acelera rápido e freia aos poucos
+  if (mexe) { const n = Math.hypot(ax, az); alvoYaw = Math.atan2(ax / n, az / n); px += ax / n * vel * dt; pz += az / n * vel * dt * 1.0; }
+  let dif = ((alvoYaw - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; yaw += dif * Math.min(1, dt * 14); raiz.rotation.y = yaw;
+  fase += (vel / (corre ? 1.7 : 1.15)) * Math.PI * 2 * dt;
+  const modo = vel < .05 ? 0 : (vel > 2.6 ? 2 : 1);   // 0 parado, 1 andando, 2 correndo (pela velocidade, não pela tecla: dá para soltar o Shift correndo)
+  if (modo !== modoAnt && !anim && !luta) { if (modo && modoAnt) { iniciaMistura(); cicloF = cicloF / (modoAnt === 2 ? MIXAMO_CORRER : MIXAMO_ANDAR).frames.length * (modo === 2 ? MIXAMO_CORRER : MIXAMO_ANDAR).frames.length; } else if (modo) cicloF = 0; }
+  modoAnt = modo;
+  resetaOssos(); pose(false);
+  if (!anim && !luta && modo) {
+    const C = modo === 2 ? MIXAMO_CORRER : MIXAMO_ANDAR, v = velClip(C); cicloF = (cicloF + dt * C.fps * Math.min(1.6, vel / v)) % C.frames.length;
+    const os = OSSOS(), parado = os.map(o => o.quaternion.clone()), w0 = Math.max(0, Math.min(1, (vel - .1) / .9)), w = w0 * w0 * (3 - 2 * w0);   // a pose de andar/correr entra e sai aos poucos conforme a velocidade
+    poseMixamo(C, cicloF);
+    if (w < 1) { os.forEach((o, i) => o.quaternion.copy(parado[i]).slerp(o.quaternion.clone(), w)); pousa(); }
+  }
+  if (anim) { anim.f = Math.min(anim.fim, anim.f + dt * anim.clip.fps); if (!anim.mantem && anim.f >= anim.fim) { if (anim.depois === 'luta') { luta = true; lutaF = 0; iniciaMistura(); } anim = null; } else { poseMixamo(anim.clip, anim.f);
+    if (anim.deriva) { const F = anim.clip.frames, d0 = F[anim.ini].quadril, i = Math.floor(anim.f), d1 = F[Math.min(i, F.length - 1)].quadril, k = H0 / F[0].quadril[1], dx = (d1[0] - d0[0]) * k, dz = (d1[2] - d0[2]) * k, c = Math.cos(anim.yaw0), s2 = Math.sin(anim.yaw0); px = anim.p0[0] + dx * c + dz * s2; pz = anim.p0[1] - dx * s2 + dz * c; } } }
+  if (!anim && luta) { lutaF = (lutaF + dt * MIXAMO_LUTA.fps) % MIXAMO_LUTA.frames.length; poseMixamo(MIXAMO_LUTA, lutaF); }
+  if (mistura) { mistura.t += dt; const w = Math.min(1, mistura.t / mistura.dur), s = w * w * (3 - 2 * w), os = OSSOS(); os.forEach((o, i) => o.quaternion.copy(mistura.snap[i]).slerp(o.quaternion.clone(), s)); pousa(); if (mistura.t >= mistura.dur) mistura = null; }
+  ultSnap = OSSOS().map(o => o.quaternion.clone());
+  chao(px, pz);
+  fc.putImageData(new ImageData(pixelArt(), FW, FH), 0, 0); bc.drawImage(fig, Math.round(CX - FW / 2), Math.round(TOPO));
+  tc.drawImage(buf, 0, 0, SW_ * ESC, SH_ * ESC);
+  const dirIdx = Math.round((((yaw * 180 / Math.PI) % 360) + 360) % 360 / 45) % 8;
+  document.getElementById('est').textContent = (vel < .1 ? 'parado' : (corre ? 'correndo' : 'andando')) + ' · virado para ' + NOMES[dirIdx];
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+</script></body></html>

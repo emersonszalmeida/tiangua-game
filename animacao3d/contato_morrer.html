@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>morrer</title><style>body{margin:0;background:#5a5a6e}canvas{display:block}</style></head><body><canvas id="cn"></canvas>
+<script src="three.min.js"></script><script src="boneco.js"></script><script src="mixamo.js"></script><script src="mixamo/dying.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), YAW = +(Q.get('yaw') || 330), COLS = 12, N = MIXAMO_DYING.frames.length, PASSO = +(Q.get('p') || 8), SEL = []; for (let k = 0; k < N; k += PASSO) SEL.push(k);
+const W = 170, H = 170, rows = Math.ceil(SEL.length / COLS); const cn = document.getElementById('cn'); cn.width = COLS * W; cn.height = rows * H; const xx = cn.getContext('2d');
+const rr = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rr.setSize(W, H); rr.setClearColor(0, 0);
+const cm = new T.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, .1, 20); cena.add(new T.AmbientLight(0xffffff, .6)); luz.visible = true;
+for (const p of partes) p.mesh.material = new T.MeshLambertMaterial({ color: p.cls === 'cueca' ? 0x8a8782 : 0xcfcbc5 });
+SEL.forEach((k, i) => { poseMixamo(MIXAMO_DYING, k); const el = 22 * Math.PI / 180, y = YAW * Math.PI / 180, d = 6; cm.position.set(Math.sin(y) * Math.cos(el) * d, .7 + Math.sin(el) * d, Math.cos(y) * Math.cos(el) * d); cm.lookAt(0, .7, 0); rr.render(cena, cm); const x0 = (i % COLS) * W, y0 = Math.floor(i / COLS) * H; xx.drawImage(rr.domElement, x0, y0); xx.fillStyle = '#fff'; xx.font = '11px sans-serif'; xx.fillText(k, x0 + 4, y0 + 12); });
+document.title = 'pronto';
+</script></body></html>

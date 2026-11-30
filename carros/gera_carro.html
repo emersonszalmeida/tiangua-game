@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Gera carro</title><style>body{background:#222;color:#ddd;font:14px system-ui}</style></head><body><div id="where">carregando</div>
+<script src="../animacao3d/three.min.js"></script><script src="dados_carro.js"></script>
+<script>
+const T = THREE, PPM = 65 / 1.76, EL = Math.atan(.5), FW = 256, FH = 192, DIRS = ['S', 'SSE', 'SE', 'ESE', 'E', 'ENE', 'NE', 'NNE', 'N', 'NNW', 'NW', 'WNW', 'W', 'WSW', 'SW', 'SSW'], ANG = DIRS.map((_, i) => i * 22.5);
+const ESC = 1.3, ESC_Y = 1.1;   // escala geral do carro e esticada extra na altura (modelo original: 4,2 m x 1,8 m x 1,18 m, baixinho)
+const NQ = 4, PASSO = 18;   // quadros da roda girando; graus por quadro
+const TONS = [[.30, .62], [.65, .82], [9, 1]];   // [limite de brilho, fator da cor]
+const srgb = c => Math.round(255 * (c <= .0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - .055));
+// ---- materiais (.mtl) ----
+const MAT = {}; { let m = null; for (const l of CARRO.mtl.split('\n')) { const p = l.trim().split(/\s+/); if (p[0] === 'newmtl') m = MAT[p[1]] = { id: Object.keys(MAT).length + 1 }; else if (p[0] === 'Kd' && m) m.cor = [srgb(+p[1]), srgb(+p[2]), srgb(+p[3])]; } }
+// ---- geometria (.obj): faces por objeto e material ----
+const V = [], objs = []; let atual = null, mat = null;
+for (const l of CARRO.obj.split('\n')) { const p = l.trim().split(/\s+/);
+  if (p[0] === 'v') V.push([+p[1], +p[2], +p[3]]);
+  else if (p[0] === 'o') { atual = { nome: p[1], tris: [] }; objs.push(atual); }
+  else if (p[0] === 'usemtl') mat = p[1];
+  else if (p[0] === 'f') { const ix = p.slice(1).map(s => +s.split('/')[0] - 1); for (let i = 1; i < ix.length - 1; i++) atual.tris.push({ m: mat, v: [ix[0], ix[i], ix[i + 1]] }); } }
+const raiz = new T.Group(), lum = new Map(), idm = new Map(), malhas = [];
+const lumM = n => { if (!lum.has(n)) lum.set(n, new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide })); return lum.get(n); };
+const idM = n => { if (!idm.has(n)) idm.set(n, new T.MeshBasicMaterial({ color: new T.Color(MAT[n].id / 255, 0, 0), side: T.DoubleSide })); return idm.get(n); };
+// cria um grupo com uma malha por material; centro = pivô (para as rodas girarem no próprio eixo)
+function constroi(tris, centro) { const g = new T.Group(), por = {}; for (const t of tris) (por[t.m] = por[t.m] || []).push(t);
+  for (const [m, ts] of Object.entries(por)) { const pos = []; for (const t of ts) for (const i of t.v) pos.push(V[i][0] - centro[0], V[i][1] - centro[1], V[i][2] - centro[2]); const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); const me = new T.Mesh(geo, lumM(m)); me.userData.m = m; g.add(me); malhas.push(me); }
+  g.position.set(...centro); return g; }
+const centroDe = tris => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const t of tris) for (const i of t.v) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], V[i][k]); mx[k] = Math.max(mx[k], V[i][k]); } return mn.map((v, k) => (v + mx[k]) / 2); };
+const rodas = []; raiz.scale.set(ESC, ESC * ESC_Y, ESC);
+objs.forEach((o, i) => {
+  if (!/Wheel/.test(o.nome)) { raiz.add(constroi(o.tris, [0, 0, 0])); return; }
+  const lados = /Back/.test(o.nome) ? [o.tris.filter(t => t.v.reduce((s, k) => s + V[k][0], 0) < 0), o.tris.filter(t => t.v.reduce((s, k) => s + V[k][0], 0) >= 0)] : [o.tris];
+  for (const ts of lados) { const c = centroDe(ts), g = constroi(ts, c); raiz.add(g); rodas.push(g); } });
+// ---- render ----
+const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
+const rd = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, preserveDrawingBuffer: true }); rd.setPixelRatio(1); rd.setSize(FW, FH, false); rd.setClearColor(0, 0);
+const cena = new T.Scene(); cena.add(raiz); const luz = new T.DirectionalLight(0xffffff, 1); luz.position.set(-1, 1.4, 1.2); cena.add(luz);
+const cam = new T.OrthographicCamera(-FW / PPM / 2, FW / PPM / 2, FH / PPM / 2, -FH / PPM / 2, .1, 40), CY = .45;
+cam.position.set(0, CY + Math.sin(EL) * 12, Math.cos(EL) * 12); cam.lookAt(0, CY, 0); cam.updateMatrixWorld(true);
+const o0 = new T.Vector3(0, 0, 0).project(cam), AX = (o0.x + 1) / 2 * FW, AY = (1 - o0.y) / 2 * FH;
+function leitura() { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); return x.getImageData(0, 0, FW, FH).data; }
+function quadro(ang, q) {
+  raiz.rotation.y = ang * Math.PI / 180; for (const r of rodas) r.rotation.x = q * PASSO * Math.PI / 180; raiz.updateMatrixWorld(true);
+  luz.visible = true; for (const m of malhas) m.material = lumM(m.userData.m); rd.render(cena, cam); const L = leitura();
+  luz.visible = false; for (const m of malhas) m.material = idM(m.userData.m); rd.render(cena, cam); const I = leitura();
+  const nomes = Object.keys(MAT), out = new Uint8ClampedArray(FW * FH * 4), id = (x, y) => (x < 0 || y < 0 || x >= FW || y >= FH) ? 0 : (I[(y * FW + x) * 4 + 3] ? Math.round(I[(y * FW + x) * 4]) : 0);
+  const escuro = (c, f) => c.map(v => Math.round(v * f));
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const a = id(x, y); if (!a) continue; const m = MAT[nomes[a - 1]], i = (y * FW + x) * 4, v = (L[i] + L[i + 1] + L[i + 2]) / 3 / 255;
+    let col = escuro(m.cor, TONS.find(t => v < t[0])[1]); const nb = [id(x - 1, y), id(x + 1, y), id(x, y - 1), id(x, y + 1)];
+    if (nb.some(n => n === 0)) col = escuro(m.cor, .4); else if (nb.some(n => n !== a && n > a)) col = escuro(m.cor, .55);
+    out.set([col[0], col[1], col[2], 255], i); }
+  return out;
+}
+window.RESULT = null; window.PRONTO = false;
+const fr = []; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+for (let r = 0; r < 16; r++) for (let q = 0; q < NQ; q++) { const px = quadro(ANG[r], q); fr.push(px); for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (px[(y * FW + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }
+const cw = x1 - x0 + 1, ch = y1 - y0 + 1, sh = document.createElement('canvas'); sh.width = cw * NQ; sh.height = ch * 16; const sx = sh.getContext('2d');
+fr.forEach((px, k) => { const t = document.createElement('canvas'); t.width = FW; t.height = FH; t.getContext('2d').putImageData(new ImageData(px, FW, FH), 0, 0); sx.drawImage(t, x0, y0, cw, ch, (k % NQ) * cw, Math.floor(k / NQ) * ch, cw, ch); });
+window.RESULT = JSON.stringify({ nome: CARRO.nome, dirs: DIRS, frames: NQ, cell: [cw, ch], anchor: [AX - x0, AY - y0], ms: 80, sheet: sh.toDataURL('image/png') }); window.PRONTO = true;
+document.getElementById('where').textContent = 'pronto ' + cw + 'x' + ch;
+</script></body></html>

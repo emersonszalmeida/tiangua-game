@@ -23,3 +23,18 @@ node_modules/
 !manequim/*.png
 !parado_sw_editar/*.png
 !parado_*_editar/*.png
+
+# animações e sprites (personagem 3D -> 2D, animação por ossos, carros): as imagens precisam ir para o GitHub
+!animacao/**/*.png
+!animacao3d/**/*.png
+!pintura/**/*.png
+!personagem_base/**/*.png
+!carros/sprites/*.png
+# lixo e saídas temporárias de geração
+nul
+**/nul
+sg.txt
+pintura/_*
+carros/*.txt
+carros/*.png
+mundo_base.html

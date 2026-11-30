@@ -70,11 +70,42 @@ button{touch-action:manipulation}
   #pal div{height:28px}
   #camadas div{padding:8px 6px}
 }
+/*ANIM-CSS-INI*/
+#anim{position:fixed;inset:0;z-index:100;background:#1c1a18;display:none;flex-direction:column;color:#e8e4de}
+#anim.on{display:flex}
+#aTop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#2a2622;border-bottom:1px solid #111}
+#aTop label{display:flex;gap:4px;align-items:center}
+#aTop select{background:#3a3430;color:#eee;border:1px solid #14110f;border-radius:4px;padding:4px}
+#aTop i{width:1px;align-self:stretch;background:#555;margin:0 2px}
+#aMid{flex:1;display:flex;min-height:0}
+#aOssos{width:260px;flex:none;overflow:auto;background:#24201d;padding:8px;border-right:1px solid #111}
+#aLista div{display:flex;gap:5px;align-items:center;padding:4px 6px;border:1px solid transparent;border-radius:3px;cursor:pointer}
+#aLista div.on{background:#4a3a20;border-color:#ffd76a}
+#aLista div b{width:8px;height:8px;border-radius:50%;background:#4a4640;flex:none}
+#aLista div b.k{background:#ffd76a}
+#aView{flex:1;position:relative;background:#34302c;overflow:hidden;display:flex;align-items:center;justify-content:center;min-width:0}
+#aCv{image-rendering:pixelated;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px #0007}
+#aDica{position:absolute;left:8px;bottom:6px;color:#9a948c;font-size:11px;pointer-events:none}
+#aTL{height:215px;flex:none;overflow:auto;background:#201c19;border-top:1px solid #111;touch-action:pan-x pan-y}
+#aTLin{display:grid;width:max-content;min-width:100%;position:relative}
+#aTL .c{height:21px;border-right:1px solid #2c2722;border-bottom:1px solid #2c2722;display:flex;align-items:center;justify-content:center;font-size:10px;color:#807a72;cursor:pointer}
+#aTL .c.cur{background:#3a3020}
+#aTL .c.k{color:#ffd76a;font-size:12px}
+#aTL .c.k.sel{color:#fff}
+#aTL .r{position:sticky;left:0;z-index:2;background:#24201d;justify-content:flex-start;padding:0 8px;color:#cfc8be;font-size:12px;border-right:1px solid #000;overflow:hidden;white-space:nowrap}
+#aTL .r.on{background:#4a3a20;color:#fff}
+#aTL .h{background:#2a2622;position:sticky;top:0;z-index:3}
+#aTL .h.r{z-index:4}
+#aNum input[type=number]{width:70px}
+#aRig{margin-top:8px;padding-top:6px;border-top:1px solid #3a342e}
+.bM button.on{background:#7a5a22;border-color:#ffd76a}
+@media (max-width:900px){#aMid{flex-direction:column}#aOssos{width:auto;max-height:34%;border-right:0;border-bottom:1px solid #111}#aTL{height:170px}}
+/*ANIM-CSS-FIM*/
 </style></head>
 <body>
 <div id="app">
   <div id="top">
-    <button id="bNovo">Novo…</button><button id="bTam">Tamanho da tela…</button><button id="bAbrir">Abrir PNG</button><button id="bProj">Abrir projeto</button><button id="bSalvaProj">Salvar projeto</button><button id="bPng">Exportar PNG</button><select id="fundoVis" title="Fundo só para ver (não entra no PNG)" style="background:#3a3430;color:#eee;border:1px solid #14110f;border-radius:4px;padding:4px"><option value="xadrez">Fundo: xadrez</option><option value="#0a5cff">Fundo: azul vivo</option><option value="#849766">Fundo: verde do chão</option><option value="#9e7c57">Fundo: terra</option><option value="#ffffff">Fundo: branco</option><option value="#000000">Fundo: preto</option></select><button id="bPngC">Exportar só a camada</button>
+    <button id="bNovo">Novo…</button><button id="bTam">Tamanho da tela…</button><button id="bAbrir">Abrir PNG</button><button id="bProj">Abrir projeto</button><button id="bSalvaProj">Salvar projeto</button><button id="bPng">Exportar PNG</button><select id="fundoVis" title="Fundo só para ver (não entra no PNG)" style="background:#3a3430;color:#eee;border:1px solid #14110f;border-radius:4px;padding:4px"><option value="xadrez">Fundo: xadrez</option><option value="#0a5cff">Fundo: azul vivo</option><option value="#849766">Fundo: verde do chão</option><option value="#9e7c57">Fundo: terra</option><option value="#ffffff">Fundo: branco</option><option value="#000000">Fundo: preto</option></select><button id="bPngC">Exportar só a camada</button><button id="bAnim" title="Animação por ossos (esqueleto)">🎞 Animação</button>
     <span style="flex:1"></span><button id="bDes">↶ Desfazer</button><button id="bRef">↷ Refazer</button><button class="so-cel" id="bPainel">☰ Painel</button>
     <input type="file" id="fPng" accept="image/*" style="display:none"><input type="file" id="fProj" accept=".json" style="display:none">
   </div>
@@ -155,9 +186,47 @@ button{touch-action:manipulation}
   </div>
   <div id="status">…</div>
 </div>
+<!--ANIM-HTML-INI-->
+<div id="anim">
+  <div id="aTop">
+    <button id="aFecha">← Voltar ao editor</button><i></i>
+    <label>Personagem <select id="aPers"></select></label><i></i>
+    <label>Animação <select id="aSel"></select></label>
+    <button id="aNova">+ Nova</button><button id="aDup">Duplicar</button><button id="aRen">Renomear</button><button id="aDel">Apagar</button><i></i>
+    <label>Quadros <input type="number" id="aN" min="2" max="120" value="12"></label>
+    <label>FPS <input type="number" id="aFps" min="1" max="60" value="12"></label>
+    <label title="Tamanho de cada quadro em pixels (vale para todas as animações). O personagem fica centralizado, com os pés a 2 px da borda de baixo.">Quadro <input type="number" id="aW" min="16" max="256" value="64"> × <input type="number" id="aH" min="16" max="256" value="64"></label>
+    <label title="De onde a luz vem, em graus na tela (225 = de cima à esquerda, 180 = da esquerda, 270 = de cima). Só afeta as peças com sombra dinâmica (por enquanto: braço da direita da tela).">Luz° <input type="number" id="aLuz" min="0" max="359" value="225"></label><label title="Ligado: a luz fica parada e a sombra/brilho mudam quando o osso gira. Desligado: a sombra gira junto com a peça (jeito antigo), para comparar."><input type="checkbox" id="aLuzFixa" checked> Luz fixa</label>
+    <label>Entre chaves <select id="aInt"><option value="linear">Linear</option><option value="suave">Suave</option><option value="degraus">Em degraus</option></select></label><i></i>
+    <button id="aPlay" title="Espaço">▶ Tocar</button><label><input type="checkbox" id="aLoop" checked> Repetir</label><label><input type="checkbox" id="aCeb" checked> Sombra do quadro anterior</label><label><input type="checkbox" id="aVeOssos" checked> Ver ossos</label>
+    <span style="flex:1"></span>
+    <button id="aLeva" title="Cria um desenho novo no editor de pixel com todos os quadros desta animação lado a lado, para você retocar pixel a pixel">✎ Levar para o editor de pixel</button><button id="aExpPng" title="Todos os quadros lado a lado, num PNG">Exportar spritesheet</button><label><input type="checkbox" id="aEsp" checked> com espelho (SE)</label><button id="aSalva">Salvar animações…</button><button id="aAbre">Abrir…</button>
+    <input type="file" id="aFile" accept=".json" style="display:none">
+  </div>
+  <div id="aMid">
+    <div id="aOssos">
+      <h4>Ossos</h4><div id="aLista"></div>
+      <h4>Osso selecionado: <span id="aNomeOsso" style="color:#fff"></span></h4>
+      <div class="row bM"><button id="mGira" class="on" title="Arraste no desenho para girar o osso">Girar</button><button id="mMove" title="Arraste no desenho para deslocar o osso">Mover</button><button id="mPivo" title="Arraste para mudar o ponto onde o osso gira (vale para todas as animações)">Pivô</button></div>
+      <div id="aNum">
+        <div class="row"><label>Girar° <input type="number" id="aR" step="1"></label></div>
+        <div class="row"><label>Mover X <input type="number" id="aDx" step="0.5"></label><label>Y <input type="number" id="aDy" step="0.5"></label></div>
+        <div class="row"><label>Escala X <input type="number" id="aSx" step="0.05"></label><label>Y <input type="number" id="aSy" step="0.05"></label></div>
+      </div>
+      <div class="row"><label title="Cada mudança já grava uma chave neste quadro"><input type="checkbox" id="aAuto" checked> Chave automática</label></div>
+      <div class="row"><button id="kOsso" title="I">◆ Chave (osso)</button><button id="kTodos" title="Shift+I">◆ Chave (todos)</button></div>
+      <div class="row"><button id="kApaga" title="Delete">✕ Apagar chave</button><button id="kZera">Zerar osso</button></div>
+      <div class="row"><button id="pCopia" title="Ctrl+C">Copiar pose</button><button id="pCola" title="Ctrl+V">Colar pose</button></div>
+      <div id="aRig"><div class="dica">←/→ troca de quadro · Espaço toca · Shift ao girar = passos de 15° · Ctrl+Z desfaz.<br>Escala: encurte a coxa (Y) para ela parecer vir em direção à câmera; a canela não encolhe junto.</div></div>
+    </div>
+    <div id="aView"><canvas id="aCv"></canvas><div id="aDica"></div></div>
+  </div>
+  <div id="aTL"><div id="aTLin"></div></div>
+</div>
+<!--ANIM-HTML-FIM-->
 <script>
 const $ = id => document.getElementById(id);
-const cv = $('v'), ctx = cv.getContext('2d'), wrap = $('wrap');
+const cv = $('v'); let ctx = cv.getContext('2d'), wrap = $('wrap');
 let selObj = null, modoGira = false, sel = null, clipPx = null, clipObj = null, W = 128, H = 128, layers = [], cur = 0, view = { z: 4, ox: 20, oy: 20 }, tool = 'selecionar', hover = [0, 0], espaco = false;
 let ref = null, imgs = [], nodeSel = [], hoverNo = null, ptSel = -1, polySel = [], zSeq = 0;   // zSeq: ordem de empilhamento global; tudo que é novo recebe o próximo número e fica por cima de tudo   // imgs = todas as imagens importadas; ref = a imagem ativa (a última selecionada)
 const undoS = [], redoS = [];
@@ -177,7 +246,7 @@ function corNoObjeto(n) {   // como no Corel: botão esquerdo = preenchimento, b
   if (o.t === 'linha') o.c1 = n === 1 ? cor1() : cor2(); else if (n === 1) { o.c1 = cor1(); o.pre = true; } else { o.c2 = cor2(); o.con = true; }
   toca();
 }
-const rec = []; function pushRec(h) { const i = rec.indexOf(h); if (i >= 0) rec.splice(i, 1); rec.unshift(h); rec.length = Math.min(rec.length, 16); $('rec').innerHTML = rec.map(c => '<div style="background:' + c + '" data-c="' + c + '"></div>').join(''); }
+const rec = []; function pushRec(h) { const i = rec.indexOf(h); if (i >= 0) rec.splice(i, 1); rec.unshift(h); rec.length = Math.min(rec.length, 16); agendaCores(); }
 const PAL = ['#000000', '#ffffff', '#7f7f7f', '#3f3f3f', '#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad', '#795548', '#ffcc99'].concat(["#3c2a19","#4f3b2a","#594c41","#644732","#6a5749","#79533c","#525b32","#68635e","#7d5f47","#5d663b","#666f43","#88674e","#8e8338","#8d6d54","#6d774a","#707982","#767249","#747f4f","#957357","#778254","#79854f","#77746f","#7b7e52","#7d8858","#8b975b","#99775b","#a17a5a","#ac926a","#83817e","#928e88","#aca69f","#dbc567"]);
 $('pal').innerHTML = PAL.map(c => '<div style="background:' + c + '" data-c="' + c + '" title="' + c + '"></div>').join(''); $('pal').oncontextmenu = e => e.preventDefault();
 document.addEventListener('mousedown', e => { const c = e.target.dataset && e.target.dataset.c; if (c && e.target.parentElement && (e.target.parentElement.id === 'pal' || e.target.parentElement.id === 'rec')) setCor(e.button === 2 ? 2 : 1, c); });
@@ -265,6 +334,14 @@ const caixa = o => {
 function normaliza(o) { if (o.t === 'traco') return;   // o traço guarda a escala na matriz (arredondar w/h da página inteira deixava a caixa fora da grade de pixels)
   const m = mm(o); if (Math.abs(m[1]) < 1e-6 && Math.abs(m[2]) < 1e-6 && m[0] > 0 && m[3] > 0) { const [cx, cy] = ctr(o), w0 = o.w, h0 = o.h; o.w = Math.max(1, Math.round(o.w * m[0])); o.h = Math.max(1, Math.round(o.h * m[3])); if (o.crop) o.crop = o.crop.map(p => [p[0] * o.w / w0, p[1] * o.h / h0]); if (o.pts) o.pts = o.pts.map(p => [p[0] * o.w / w0, p[1] * o.h / h0]); if (o.poly) o.poly = o.poly.map(p => [p[0] * o.w / w0, p[1] * o.h / h0]); o.x = Math.round(cx - o.w / 2); o.y = Math.round(cy - o.h / 2); o.m = [1, 0, 0, 1]; } }
 const gira = (o, graus) => { const B0 = caixa(o), r = graus * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), [a, b, c, d] = mm(o); o.m = [cs * a - sn * c, cs * b - sn * d, sn * a + cs * c, sn * b + cs * d]; const B1 = caixa(o); o.x += B0.cx - B1.cx; o.y += B0.cy - B1.cy; };
+// Centro de rotação arrastável (como no Corel): no modo girar o círculo do centro pode ser movido; a rotação passa a ser em volta dele.
+// centroGira guarda o ponto em coordenadas LOCAIS do objeto (acompanha o objeto se ele mexer); sem ele, o centro é o meio da caixa.
+let centroGira = null;
+function centroRot(o) { if (centroGira && centroGira.o === o) return paraMundo(o, centroGira.u, centroGira.v); const B = caixa(o); return [B.cx, B.cy]; }
+function giraEm(o, graus, C) {   // gira o objeto em volta do ponto C (mundo): a matriz gira e o centro do objeto dá uma volta em torno de C
+  const [x0, y0] = ctr(o), r = graus * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), [a, b, c, d] = mm(o); o.m = [cs * a - sn * c, cs * b - sn * d, sn * a + cs * c, sn * b + cs * d];
+  const dx = x0 - C[0], dy = y0 - C[1]; o.x = C[0] + cs * dx - sn * dy - o.w / 2; o.y = C[1] + sn * dx + cs * dy - o.h / 2;
+}
 const anguloDe = o => Math.atan2(mm(o)[2], mm(o)[0]) * 180 / Math.PI;
 function ajustaCaixa(o, l, t, w, h) { const B = caixa(o), kx = w / (2 * B.ex), ky = h / (2 * B.ey), m = mm(o); o.m = [m[0] * kx, m[1] * kx, m[2] * ky, m[3] * ky]; const cx = l + (B.px - B.l) * kx, cy = t + (B.py - B.t) * ky; o.x = cx - o.w / 2; o.y = cy - o.h / 2; normaliza(o); }
 // objeto sem rotação com a caixa fora da grade de pixels (resto de um esticar antigo): leva a caixa para pixels inteiros
@@ -792,9 +869,13 @@ cv.addEventListener('pointerdown', e => {
     }
     if (grupo) { if (tool === 'selecionar' && dentroGrupo(px, py)) { if (!grupo.comPx) pushUndo(); drag = { k: 'gmove', ult: [px, py] }; return; } commitSel(); }   // grupo: arrastar dentro move tudo junto; clicar fora solta
     if (dentroSel(px, py)) { if (e.altKey) carimba(); drag = { k: 'selmove', p0: [px, py], o0: [sel.ox, sel.oy], undo: false }; return; }   // Alt+arrastar: deixa uma cópia no lugar (clonar)
+    if (modoGira && selObj && tool === 'selecionar') {   // círculo do centro: arrastar muda o centro da rotação (duplo clique volta para o meio)
+      const C = centroRot(selObj), rc = cv.getBoundingClientRect();
+      if (Math.abs(e.clientX - rc.left - (view.ox + C[0] * view.z)) <= TOQ && Math.abs(e.clientY - rc.top - (view.oy + C[1] * view.z)) <= TOQ) { if (e.detail >= 2) { centroGira = null; redraw(); return; } drag = { k: 'centro' }; return; }
+    }
     const h = alcaEm(e);
     if (h && (tool === 'selecionar' || !modoGira)) {
-      const o = selObj, B0 = caixa(o), cx = B0.cx, cy = B0.cy;
+      const o = selObj, B0 = caixa(o), [cx, cy] = centroRot(o);
       if (modoGira && (!h.dx || !h.dy)) drag = { k: 'inclina', h, m0: mm(o), x0: o.x, y0: o.y, B: B0, p0: pf, undo: false }; else if (modoGira) drag = { k: 'gira', a0: Math.atan2(pf[1] - cy, pf[0] - cx), m0: mm(o), x0: o.x, y0: o.y, cx, cy, undo: false }; else drag = { k: 'escala', h, o0: { ...o }, undo: false };
       return;
     }
@@ -859,7 +940,8 @@ cv.addEventListener('pointermove', e => {
     if (e.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; } else { const r = drag.agarre ? snapAgarre(selObj, drag.p0, dx, dy) : { dx, dy, pt: null }; dx = r.dx; dy = r.dy; sn = r.pt ? r : null; }
     drag.dx = Math.round(dx); drag.dy = Math.round(dy); drag.snap = sn; drag.moveu = !!(drag.dx || drag.dy); redraw(); return;
   }
-  if (drag.k === 'gira') { const o = selObj, cx = drag.cx, cy = drag.cy, [a0, , c0] = drag.m0, ini = Math.atan2(c0, a0) * 180 / Math.PI; let dg = (Math.atan2(pf[1] - cy, pf[0] - cx) - drag.a0) * 180 / Math.PI; if (e.shiftKey) dg = Math.round((ini + dg) / 15) * 15 - ini; if (!drag.undo) { drag.undo = true; pushUndoCom(o, drag.m0, { x: drag.x0, y: drag.y0, crop: o.crop }); } o.m = drag.m0; o.x = drag.x0; o.y = drag.y0; gira(o, dg); normaliza(o); toca(); return; }
+  if (drag.k === 'centro') { let X = pf[0], Y = pf[1], et = null; if (!e.altKey) { const gn = noPertoGeral(pf); if (gn && gn.n) { X = gn.n.p[0]; Y = gn.n.p[1]; et = gn.n.nome; } } if (!et) { X = Math.round(X * 2) / 2; Y = Math.round(Y * 2) / 2; } const [u, v] = paraLocal(selObj, X, Y); centroGira = { o: selObj, u, v }; drag.nome = et; redraw(); return; }
+  if (drag.k === 'gira') { const o = selObj, cx = drag.cx, cy = drag.cy, [a0, , c0] = drag.m0, ini = Math.atan2(c0, a0) * 180 / Math.PI; let dg = (Math.atan2(pf[1] - cy, pf[0] - cx) - drag.a0) * 180 / Math.PI; if (e.shiftKey) dg = Math.round((ini + dg) / 15) * 15 - ini; if (!drag.undo) { drag.undo = true; pushUndoCom(o, drag.m0, { x: drag.x0, y: drag.y0, crop: o.crop }); } o.m = drag.m0; o.x = drag.x0; o.y = drag.y0; giraEm(o, dg, [cx, cy]); normaliza(o); toca(); return; }
   if (drag.k === 'inclina') {   // alça do lado (modo girar): o lado de frente sai do lugar e o lado oposto fica parado; Shift = pela linha do meio; Ctrl = passos de 15°
     const o = selObj, { dx, dy } = drag.h, B = drag.B, [a, b, c, d] = drag.m0, horiz = !dx;   // alça de cima/baixo inclina na horizontal
     const hp = horiz ? (dy < 0 ? B.t : B.b) : (dx < 0 ? B.l : B.r), piv = e.shiftKey ? (horiz ? B.cy : B.cx) : (horiz ? (dy < 0 ? B.b : B.t) : (dx < 0 ? B.r : B.l)), dist = hp - piv || 1;
@@ -889,7 +971,7 @@ cv.addEventListener('pointerup', () => {
   if (drag && drag.k === 'noMarq') { const x0 = Math.min(drag.p0[0], drag.p1[0]), x1 = Math.max(drag.p0[0], drag.p1[0]), y0 = Math.min(drag.p0[1], drag.p1[1]), y1 = Math.max(drag.p0[1], drag.p1[1]); nodeSel = nosRef().map((p, i) => [i, paraMundo(ref, p[0], p[1])]).filter(([, q]) => q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1).map(([i]) => i); }
   if (drag && drag.k === 'marq') { const [a, b] = drag.p0, [c, d] = drag.p1; if (Math.abs(c - a) + Math.abs(d - b) > 0) marcaRet(Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d), drag.soma); }
   if (drag && drag.k === 'marcar') { const d = drag; drag = null; somaSel(d.m, d.tira); }
-  if (drag && drag.k === 'omove' && !drag.moveu && drag.ja) { modoGira = !modoGira; }   // segundo clique no mesmo objeto: alterna escala <-> girar
+  if (drag && drag.k === 'omove' && !drag.moveu && drag.ja) { modoGira = !modoGira; centroGira = null; }   // segundo clique no mesmo objeto: alterna escala <-> girar
   if (drag && (drag.k === 'pinta' || drag.k === 'mcam' || drag.k === 'gmove')) salvaAuto();
   drag = null; formaUi(); redraw();
 });
@@ -927,7 +1009,20 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.code === 'Space') espaco = false; });
 // ---------- desenho da tela ----------
 let fundoVis = 'xadrez'; $('fundoVis').onchange = e => { fundoVis = e.target.value; redraw(); };
-let pedido = false; function redraw() { if (!pedido) { pedido = true; requestAnimationFrame(() => { pedido = false; desenha(); }); } }
+let pedido = false; function redraw() { agendaCores(); if (!pedido) { pedido = true; requestAnimationFrame(() => { pedido = false; desenha(); }); } }
+// painel "Cores": só as cores que estão na arte (pixels das camadas + cores dos objetos), da mais usada para a menos usada
+var tCores = 0, chaveCores = '';
+function agendaCores() { clearTimeout(tCores); tCores = setTimeout(coresDaArte, 300); }
+function coresDaArte() {   // conta o que aparece de verdade: camadas, objetos e imagens de referência já com a opacidade (cor misturada com o fundo)
+  const n = new Map(), hex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  const c1 = document.createElement('canvas'); c1.width = W; c1.height = H; const c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
+  const orig = ctx, fundo = fundoVis !== 'xadrez' && /^#[0-9a-f]{6}$/i.test(fundoVis) ? fundoVis : '#ffffff';
+  const passo = (c, bg) => { const x = c.getContext('2d', { willReadFrequently: true }); if (bg) { x.fillStyle = bg; x.fillRect(0, 0, W, H); } x.imageSmoothingEnabled = false; ctx = x; try { desenhaRef(false); layers.forEach(l => { if (l.vis) x.drawImage(l.c, 0, 0); }); desenhaItens(); } finally { ctx = orig; } return x.getImageData(0, 0, W, H).data; };
+  try { const m = passo(c1, null), d = passo(c2, fundo); for (let i = 0; i < d.length; i += 4) if (m[i + 3] > 0) { const h = hex(d[i], d[i + 1], d[i + 2]); n.set(h, (n.get(h) || 0) + 1); } } catch (e) { ctx = orig; return; }
+  const lista = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 64).map(e => e[0]), k = lista.join();
+  if (k === chaveCores) return; chaveCores = k;
+  $('rec').innerHTML = lista.map(c => '<div style="background:' + c + '" data-c="' + c + '" title="' + c + '"></div>').join('');
+}
 function desenha() {
   const r = wrap.getBoundingClientRect(); if (cv.width !== r.width | 0 || cv.height !== r.height | 0) { cv.width = r.width | 0; cv.height = r.height | 0; } const z = view.z; ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.save(); ctx.translate(view.ox, view.oy);
@@ -954,7 +1049,7 @@ function desenha() {
       if (!modoGira) { ctx.fillStyle = '#000'; ctx.fillRect(x - 4, y - 4, 8, 8); ctx.strokeStyle = '#fff'; ctx.strokeRect(x - 3.5, y - 3.5, 8, 8); }
       else if (!a.dx || !a.dy) { ctx.save(); ctx.translate(x, y); if (a.dx) ctx.rotate(Math.PI / 2); for (const [cor, w] of [['#fff', 4], ['#000', 2]]) { ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.stroke(); } ctx.fillStyle = '#000'; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg * 12, 0); ctx.lineTo(sg * 6, -4); ctx.lineTo(sg * 6, 4); ctx.fill(); } ctx.restore(); }
       else { const ang = Math.atan2(a.dy, a.dx); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); for (const [cor, w] of [['#fff', 4], ['#000', 2]]) { ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, 8, -1.2, 1.2); ctx.stroke(); } ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(8 * Math.cos(1.2) - 4, 8 * Math.sin(1.2) + 1); ctx.lineTo(8 * Math.cos(1.2) + 4, 8 * Math.sin(1.2) + 1); ctx.lineTo(8 * Math.cos(1.2), 8 * Math.sin(1.2) + 7); ctx.fill(); ctx.restore(); } }
-    if (modoGira) { const cx = B.cx * z, cy = B.cy * z; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.moveTo(cx - 10, cy); ctx.lineTo(cx + 10, cy); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy + 10); ctx.stroke(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
+    if (modoGira) { const C = centroRot(o), cx = C[0] * z, cy = C[1] * z; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.moveTo(cx - 10, cy); ctx.lineTo(cx + 10, cy); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy + 10); ctx.stroke(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
   }
   if (hoverNo && !drag && selObj) etiqueta(hoverNo.p[0] * z, hoverNo.p[1] * z, hoverNo.nome);
   if (drag && drag.k === 'omove' && drag.moveu && selObj) {   // contorno azul de onde o objeto vai ficar, aviso do ímã e sinal de + quando é cópia
@@ -1043,4 +1138,371 @@ let ok = false; try { const s = localStorage.getItem('pixel_editor_auto'); if (s
 if (!ok) novoDoc(128, 128); requestAnimationFrame(() => { ajusta(); redraw(); });
 // ?abrir=caminho/arquivo.pixel.json abre um projeto do site (ex.: ../arte_casa/em_andamento/parede.pixel.json); o endereço é limpo depois para recarregar não apagar o que foi feito
 const qAbrir = new URLSearchParams(location.search).get('abrir'); if (qAbrir) fetch(qAbrir, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { abreProj(j); history.replaceState(null, '', location.pathname); setTimeout(() => { ajusta(); redraw(); avisa('abriu ' + qAbrir.split('/').pop()); }, 300); }).catch(e => avisa('não consegui abrir ' + qAbrir + ' (' + e.message + ')'));
+/*ANIM-JS-INI*/
+// Núcleo da animação por ossos (sem tela): matemática do esqueleto, interpolação das chaves e desenho em pixels.
+// Roda no navegador (embutido no editor-pixel/index.html por animacao/embute.mjs) e no Node (testes).
+const ANIM = (() => {
+  // matriz afim [a, b, c, d, e, f]:  x' = a·x + c·y + e   y' = b·x + d·y + f
+  const ID = [1, 0, 0, 1, 0, 0];
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];   // aplica n e depois m
+  const ap = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  const inv = m => { const det = m[0] * m[3] - m[1] * m[2] || 1e-9; const a = m[3] / det, b = -m[1] / det, c = -m[2] / det, d = m[0] / det; return [a, b, c, d, -(a * m[4] + c * m[5]), -(b * m[4] + d * m[5])]; };
+  const tr = (x, y) => [1, 0, 0, 1, x, y];
+  const rotEm = (deg, cx, cy) => { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]; };
+  const escEm = (sx, sy, cx, cy) => [sx, 0, 0, sy, cx - sx * cx, cy - sy * cy];
+  const POSE0 = () => ({ r: 0, dx: 0, dy: 0, sx: 1, sy: 1 });
+  const CAMPOS = ['r', 'dx', 'dy', 'sx', 'sy'];
+
+  // Resolve o esqueleto: para cada osso devolve { base, draw }.
+  //   draw = como a IMAGEM do osso é desenhada (leva rotação, deslocamento e escala do osso e dos pais);
+  //   a escala de um osso NÃO passa para a imagem dos filhos (só desloca o ponto onde eles se prendem):
+  //   encurtar a coxa (para parecer vir em direção à câmera) leva o joelho junto sem encolher a canela.
+  function resolve(rig, pose) {
+    const out = {}, feito = new Set(), por = Object.fromEntries(rig.partes.map(p => [p.id, p]));
+    const rec = p => {
+      if (feito.has(p.id)) return; feito.add(p.id);
+      const q = Object.assign(POSE0(), pose && pose[p.id]), [px, py] = p.pivo;
+      let base = ID;
+      if (p.pai) { const pa = por[p.pai]; rec(pa); const o = out[pa.id], L = o.lin; base = [L[0], L[1], L[2], L[3], 0, 0]; const w = ap(o.draw, px, py), l = ap(base, px, py); base[4] = w[0] - l[0]; base[5] = w[1] - l[1]; }
+      const R = rotEm(q.r, px, py), draw = mul(base, mul(tr(q.dx, q.dy), mul(R, escEm(q.sx, q.sy, px, py))));
+      const rl = [R[0], R[1], R[2], R[3]], b = base, lin = [b[0] * rl[0] + b[2] * rl[1], b[1] * rl[0] + b[3] * rl[1], b[0] * rl[2] + b[2] * rl[3], b[1] * rl[2] + b[3] * rl[3]];   // rotação acumulada (sem escala) para os filhos
+      out[p.id] = { base, draw, lin, pivo: ap(mul(base, tr(q.dx, q.dy)), px, py) };   // pivo: onde o ponto de rotação está desenhado
+    };
+    rig.partes.forEach(rec); return out;
+  }
+  const ordemZ = rig => rig.partes.filter(p => p.img).sort((a, b) => a.z - b.z);
+
+  // Desenha o quadro: imgs[id] = { w, h, d: RGBA }. Amostragem pelo vizinho mais próximo, sem suavizar.
+  // Luz: ângulo (graus) da direção DE ONDE a luz vem, na tela (225 = de cima, da esquerda). A luz fica parada na tela: o que gira é o osso.
+  const luzVec = a => { const r = (a == null ? 225 : a) * Math.PI / 180; return [Math.cos(r) * .7071, Math.sin(r) * .7071, .7071]; };
+  // Peça com sombra dinâmica (p.sombra + imgs[id].v): a imagem guarda só a cor "normal"; v = posição do pixel na largura do osso (-127..127 = -1..1; -128 = sem sombra, ex.: contorno).
+  // Para cada pixel calcula-se a normal (largura do osso girada junto com o osso) e o brilho = normal·luz, que escolhe um tom da rampa (sombra forte, sombra, normal, brilho).
+  function renderiza(rig, imgs, pose, opt) {
+    const W = rig.w, H = rig.h, buf = new Uint8ClampedArray(W * H * 4), S = resolve(rig, pose), L = luzVec(rig.luz), fixa = !(opt && opt.luzFixa === false);
+    for (const p of ordemZ(rig)) {
+      const im = imgs[p.id]; if (!im) continue;
+      const m = S[p.id].draw, mi = inv(m), cs = [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].map(c => ap(m, c[0], c[1]));
+      const x0 = Math.max(0, Math.floor(Math.min(...cs.map(c => c[0])))), x1 = Math.min(W - 1, Math.ceil(Math.max(...cs.map(c => c[0])))), y0 = Math.max(0, Math.floor(Math.min(...cs.map(c => c[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...cs.map(c => c[1]))));
+      const sh = p.sombra && im.v ? p.sombra : null, lin = S[p.id].lin;
+      let ns = null; if (sh) { const np = sh.np; ns = fixa ? [lin[0] * np[0] + lin[2] * np[1], lin[1] * np[0] + lin[3] * np[1]] : np; }
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const [u, v] = ap(mi, x + .5, y + .5), ix = Math.floor(u - p.x), iy = Math.floor(v - p.y);
+        if (ix < 0 || iy < 0 || ix >= p.w || iy >= p.h) continue;
+        const s = (iy * im.w + ix) * 4; if (!im.d[s + 3]) continue;
+        let r = im.d[s], g = im.d[s + 1], b = im.d[s + 2];
+        if (sh) { const cv = im.v[iy * im.w + ix]; if (cv !== -128) { const c = cv / 127, d = c * (ns[0] * L[0] + ns[1] * L[1]) + Math.sqrt(Math.max(0, 1 - c * c)) * L[2], k = d < sh.lim[0] ? 0 : d < sh.lim[1] ? 1 : d < sh.lim[2] ? 2 : 3, col = sh.rampa[k]; r = col[0]; g = col[1]; b = col[2]; } }
+        const d = (y * W + x) * 4; buf[d] = r; buf[d + 1] = g; buf[d + 2] = b; buf[d + 3] = 255;
+      }
+    }
+    return buf;
+  }
+  // Qual peça está no pixel (x, y) do quadro (a mais por cima), ou null.
+  function quemEm(rig, imgs, pose, x, y) {
+    const S = resolve(rig, pose);
+    for (const p of ordemZ(rig).reverse()) {
+      const im = imgs[p.id]; if (!im) continue;
+      const [u, v] = ap(inv(S[p.id].draw), x + .5, y + .5), ix = Math.floor(u - p.x), iy = Math.floor(v - p.y);
+      if (ix >= 0 && iy >= 0 && ix < p.w && iy < p.h && im.d[(iy * im.w + ix) * 4 + 3]) return p.id;
+    }
+    return null;
+  }
+
+  // ---- chaves: anim = { n, fps, interp: 'linear'|'degraus'|'suave', chaves: { osso: { quadro: {r, dx, dy, sx, sy} } } } ----
+  const quadrosDe = ch => Object.keys(ch || {}).map(Number).sort((a, b) => a - b);
+  function amostra(chaves, f, interp) {   // pose de UM osso no quadro f
+    const ks = quadrosDe(chaves); if (!ks.length) return POSE0();
+    const val = k => Object.assign(POSE0(), chaves[k]);
+    if (f <= ks[0]) return val(ks[0]); if (f >= ks[ks.length - 1]) return val(ks[ks.length - 1]);
+    let i = 0; while (ks[i + 1] <= f) i++;
+    const a = ks[i], b = ks[i + 1], A = val(a), B = val(b); let t = (f - a) / (b - a);
+    if (interp === 'degraus') t = 0; else if (interp === 'suave') t = t * t * (3 - 2 * t);
+    const o = {}; for (const c of CAMPOS) o[c] = A[c] + (B[c] - A[c]) * t; return o;
+  }
+  function poseEm(anim, f, rig) { const o = {}; for (const p of rig.partes) o[p.id] = amostra(anim.chaves[p.id], f, anim.interp); return o; }
+  const novaAnim = (nome, rig, n = 12) => ({ nome, n, fps: 12, interp: 'linear', chaves: Object.fromEntries(rig.partes.map(p => [p.id, { 0: POSE0() }])) });
+  return { luzVec, ID, mul, ap, inv, tr, rotEm, escEm, POSE0, CAMPOS, resolve, renderiza, quemEm, quadrosDe, amostra, poseEm, novaAnim };
+})();
+if (typeof module !== 'undefined') module.exports = ANIM;
+// Animações iniciais do manequim (rascunhos para o dono ajustar no editor). poses: { quadro: { osso: { r, dx, dy, sx, sy } } }; osso que não aparece = repouso.
+const ANIM_PRESETS = rig => {
+  const mk = (nome, n, fps, interp, poses) => {
+    const a = { nome, n, fps, interp, chaves: Object.fromEntries(rig.partes.map(p => [p.id, {}])) };
+    for (const [f, po] of Object.entries(poses)) for (const p of rig.partes) a.chaves[p.id][f] = Object.assign({ r: 0, dx: 0, dy: 0, sx: 1, sy: 1 }, po[p.id]);
+    return a;
+  };
+  const agacha = { raiz: { dy: 3 }, Ecoxa: { sy: .8 }, Dcoxa: { sy: .8 }, tronco: { r: -3 }, bracoE: { r: 30 }, bracoD: { r: -30 } };
+  const sentado = { raiz: { dy: 5 }, Ecoxa: { sy: .4 }, Dcoxa: { sy: .4 }, Ecanela: { r: 10 }, Dcanela: { r: -10 }, tronco: { r: -6 }, cabeca: { r: 3 }, bracoE: { r: -18 }, bracoD: { r: 18 } };
+  const caido = { raiz: { r: 86, dx: -8, dy: 7 }, bracoE: { r: 30 }, bracoD: { r: -20 }, cabeca: { r: -10 }, Ecoxa: { r: 8 }, Dcoxa: { r: -6 } };
+  return [
+    mk('Parado', 8, 6, 'degraus', { 0: {}, 4: { cabeca: { dy: 1 }, bracoE: { dy: 1 }, bracoD: { dy: 1 } } }),
+    mk('Sentar', 10, 10, 'suave', { 0: {}, 3: { raiz: { dy: 4 }, Ecoxa: { sy: .55 }, Dcoxa: { sy: .55 }, tronco: { r: -5 }, bracoE: { r: -10 }, bracoD: { r: 10 } }, 9: sentado }),
+    mk('Pular', 12, 12, 'suave', {
+      0: {}, 2: agacha,
+      4: { raiz: { dy: -10 }, Ecoxa: { sy: .75, r: -6 }, Dcoxa: { sy: .75, r: 6 }, bracoE: { r: -140 }, bracoD: { r: 140 }, cabeca: { r: -3 } },
+      6: { raiz: { dy: -14 }, Ecoxa: { sy: .7, r: -8 }, Dcoxa: { sy: .7, r: 8 }, bracoE: { r: -150 }, bracoD: { r: 150 }, cabeca: { r: -4 } },
+      8: { raiz: { dy: -8 }, Ecoxa: { sy: .8, r: -4 }, Dcoxa: { sy: .8, r: 4 }, bracoE: { r: -90 }, bracoD: { r: 90 } },
+      10: agacha, 11: {} }),
+    // copiada do vídeo "morrendo.mp4" (manequim 3D): em pé, cambaleia, joelhos cedem, ajoelha, cai de costas, deitado com os joelhos levantados
+    mk('Morrer', 8, 6, 'suave', {
+      0: { bracoE: { r: 20 }, bracoD: { r: -20 } },
+      1: { raiz: { r: 10, dx: 1, dy: 2 }, tronco: { r: 6 }, cabeca: { r: -8 }, bracoE: { r: 60 }, bracoD: { r: -30 }, Ecoxa: { r: 30 }, Ecanela: { r: -30 } },
+      2: { raiz: { dy: 3 }, tronco: { r: -4 }, bracoE: { r: 40 }, bracoD: { r: -35 }, Ecoxa: { r: 22 }, Ecanela: { r: -18 }, Dcoxa: { r: -4 } },
+      3: { raiz: { dy: 6 }, tronco: { r: 6 }, bracoE: { r: 45 }, bracoD: { r: -40 }, Ecoxa: { sy: .7, r: 20 }, Ecanela: { r: -25 }, Dcoxa: { sy: .7, r: -10 }, Dcanela: { r: 15 } },
+      4: { raiz: { dy: 9 }, tronco: { r: 2 }, bracoE: { r: 50 }, bracoD: { r: -45 }, Ecoxa: { sy: .55, r: 14 }, Ecanela: { r: -35 }, Dcoxa: { sy: .55, r: -10 }, Dcanela: { r: 25 } },
+      5: { raiz: { dy: 12 }, tronco: { r: -3 }, bracoE: { r: 55 }, bracoD: { r: -55 }, Ecoxa: { sy: .4 }, Ecanela: { r: -60 }, Dcoxa: { sy: .4 }, Dcanela: { r: 60 } },
+      6: { raiz: { r: -82, dx: 1, dy: 8 }, bracoE: { r: 70 }, bracoD: { r: -70 }, Ecoxa: { r: -40 }, Ecanela: { r: 50 }, Dcoxa: { r: -55 }, Dcanela: { r: 50 } },
+      7: { raiz: { r: -105, dx: 1, dy: 9 }, bracoE: { r: 70 }, bracoD: { r: -60 }, Ecoxa: { r: -45 }, Ecanela: { r: 55 }, Dcoxa: { r: -60 }, Dcanela: { r: 55 } } }),
+    // andar de frente (vista S), COPIADO do vídeo "andando.mp4" (manequim 3D, câmera de frente): 8 poses do ciclo de ~1 s, medidas na imagem (altura do pé, abertura, ângulo e encurtamento dos braços, balanço do corpo)
+    mk('Andar (vídeo)', 8, 8, 'suave', {
+      0: { raiz: { dx: -0.9, dy: -0.8 }, Ecoxa: { r: -4.9, sy: 1 }, Ecanela: { sy: 1 }, Dcoxa: { r: -2.5, sy: 0.79 }, Dcanela: { sy: 0.69 }, bracoE: { r: -1.9, sy: 0.87 }, bracoD: { r: -6.5, sy: 0.98 } },
+      1: { raiz: { dx: -0.5, dy: -1.4 }, Ecoxa: { r: -3, sy: 0.93 }, Ecanela: { sy: 0.9 }, Dcoxa: { r: -1.7, sy: 0.97 }, Dcanela: { sy: 0.96 }, bracoE: { r: 0.9, sy: 0.93 }, bracoD: { r: -11.1, sy: 0.88 } },
+      2: { raiz: { dx: 0.5, dy: -0.2 }, Ecoxa: { r: 2, sy: 0.81 }, Ecanela: { sy: 0.72 }, Dcoxa: { r: 0.2, sy: 0.99 }, Dcanela: { sy: 0.99 }, bracoE: { r: 7, sy: 0.97 }, bracoD: { r: -4.4, sy: 0.68 } },
+      3: { raiz: { dx: 0.9, dy: -0.1 }, Ecoxa: { r: 4.3, sy: 0.73 }, Ecanela: { sy: 0.61 }, Dcoxa: { r: 4.4, sy: 1.04 }, Dcanela: { sy: 1.06 }, bracoE: { r: 7.3, sy: 1 }, bracoD: { r: -1.6, sy: 0.72 } },
+      4: { raiz: { dx: 0.8, dy: -0.9 }, Ecoxa: { r: 4.3, sy: 0.79 }, Ecanela: { sy: 0.69 }, Dcoxa: { r: 4.8, sy: 1 }, Dcanela: { sy: 1 }, bracoE: { r: 7.6, sy: 0.93 }, bracoD: { r: -1.6, sy: 0.93 } },
+      5: { raiz: { dx: 0.1, dy: -1.3 }, Ecoxa: { r: 2.8, sy: 0.97 }, Ecanela: { sy: 0.96 }, Dcoxa: { r: 1, sy: 0.93 }, Dcanela: { sy: 0.9 }, bracoE: { r: 2.9, sy: 0.78 }, bracoD: { r: 2.5, sy: 0.96 } },
+      6: { raiz: { dx: -0.4, dy: -0.6 }, Ecoxa: { r: 0.5, sy: 0.99 }, Ecanela: { sy: 0.99 }, Dcoxa: { r: -1.7, sy: 0.81 }, Dcanela: { sy: 0.72 }, bracoE: { r: -4.1, sy: 0.67 }, bracoD: { r: 6.9, sy: 0.93 } },
+      7: { raiz: { dx: -1.2, dy: 0 }, Ecoxa: { r: -6, sy: 1.04 }, Ecanela: { sy: 1.06 }, Dcoxa: { r: -4.4, sy: 0.73 }, Dcanela: { sy: 0.61 }, bracoE: { r: -3.9, sy: 0.74 }, bracoD: { r: -0.3, sy: 1 } } }),
+    // combo de socos copiado do vídeo "combo de socos.mp4" (manequim 3D com os ossos à mostra; o ciclo dura ~2,5 s: guarda, giro, socos para a esquerda, braços subindo para a direita, volta à guarda).
+    // 12 poses escolhidas do ciclo e adaptadas ao desenho de frente: o giro do corpo vira inclinação do tronco, e os braços giram no plano da tela.
+    mk('Combo de socos', 12, 8, 'linear', {
+      0: { raiz: { dy: 1 }, Ecoxa: { r: 7, sy: .95 }, Dcoxa: { r: -6, sy: .95 }, bracoE: { r: 35 }, antebE: { r: 150 }, bracoD: { r: -35 }, antebD: { r: -150 } },
+      1: { raiz: { dy: 2 }, Ecoxa: { r: 9, sy: .88 }, Dcoxa: { r: -7, sy: .88 }, tronco: { r: -3 }, bracoE: { r: 40 }, antebE: { r: 145 }, bracoD: { r: -40 }, antebD: { r: -145 } },
+      2: { raiz: { dy: 2, dx: -.5 }, Ecoxa: { r: 9, sy: .88 }, Dcoxa: { r: -7, sy: .88 }, tronco: { r: -6 }, bracoE: { r: 45 }, antebE: { r: 130 }, bracoD: { r: -45 }, antebD: { r: -130 } },
+      3: { raiz: { dy: 1, dx: -1 }, Ecoxa: { r: 14, sy: .9 }, Dcoxa: { r: -5, sy: .92 }, tronco: { r: 8 }, bracoE: { r: 90 }, antebE: { r: 5 }, bracoD: { r: -30 }, antebD: { r: -140 } },
+      4: { raiz: { dy: 1, dx: -1 }, Ecoxa: { r: 16, sy: .9 }, Dcoxa: { r: -5, sy: .92 }, tronco: { r: 12 }, bracoE: { r: 110 }, antebE: { r: -20 }, bracoD: { r: -50 }, antebD: { r: -140 } },
+      5: { raiz: { dy: 1, dx: 1 }, Ecoxa: { r: 20, sy: .88 }, Dcoxa: { r: -4, sy: .95 }, tronco: { r: 12 }, bracoE: { r: 100 }, antebE: { r: 0 }, bracoD: { r: -45 }, antebD: { r: -150 } },
+      6: { raiz: { dy: 1, dx: 1 }, Ecoxa: { r: 24, sy: .85 }, Dcoxa: { r: -4, sy: .95 }, tronco: { r: 14 }, bracoE: { r: 95 }, antebE: { r: 5 }, bracoD: { r: 70 }, antebD: { r: 20 } },
+      7: { raiz: { dx: .5 }, Ecoxa: { r: 14, sy: .95 }, Dcoxa: { r: -4 }, tronco: { r: -5 }, bracoE: { r: 30 }, antebE: { r: 150 }, bracoD: { r: 20 }, antebD: { r: 10 } },
+      8: { raiz: { dx: 1 }, Ecoxa: { r: 25, sy: .8 }, Ecanela: { r: 15 }, Dcoxa: { r: -5, sy: .95 }, tronco: { r: -8 }, bracoE: { r: -135 }, antebE: { r: -10 }, bracoD: { r: -150 }, antebD: { r: -5 } },
+      9: { raiz: { dy: 1, dx: 1 }, Ecoxa: { r: 25, sy: .8 }, Ecanela: { r: 15 }, Dcoxa: { r: -5, sy: .95 }, tronco: { r: -10 }, bracoE: { r: -125 }, antebE: { r: -10 }, bracoD: { r: -140 }, antebD: { r: -5 } },
+      10: { raiz: { dy: 1 }, Ecoxa: { r: 14, sy: .92 }, Dcoxa: { r: -5, sy: .95 }, tronco: { r: -6 }, bracoE: { r: 30 }, antebE: { r: -125 }, bracoD: { r: -105 }, antebD: { r: -5 } },
+      11: { raiz: { dy: 1 }, Ecoxa: { r: 9, sy: .94 }, Dcoxa: { r: -6, sy: .95 }, tronco: { r: -3 }, bracoE: { r: 15 }, antebE: { r: -100 }, bracoD: { r: -70 }, antebD: { r: 50 } } }),
+    mk('Cair', 12, 12, 'suave', {
+      0: {}, 3: { raiz: { r: 30, dx: -2, dy: 2 }, tronco: { r: -8 }, bracoE: { r: 50 }, bracoD: { r: -50 }, cabeca: { r: -8 } },
+      6: { raiz: { r: 60, dx: -4, dy: 6 }, bracoE: { r: 60 }, bracoD: { r: -60 }, cabeca: { r: -10 } }, 9: caido, 11: caido }),
+  ];
+};
+if (typeof module !== 'undefined') module.exports = ANIM_PRESETS;
+const RIG_PADRAO = {"versao":2,"nome":"Manequim SW","w":64,"h":64,"luz":225,"partes":[{"id":"raiz","nome":"Quadril (raiz)","pai":null,"pivo":[30,44],"z":0},{"id":"tronco","nome":"Tronco","pai":"raiz","z":5,"x":22,"y":24,"w":17,"h":20,"pivo":[29.5,43],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAUCAYAAABroNZJAAAAZ0lEQVR4nGNgIAHoz/7/X9yr6j9WSZAESAEhA2AYq0EwQ0jBKAaRYwCGQQNuCIpBGi03/8PwgBgCD1xyDUGJYlIMQVY7SA0hJRyoYgjMIIyAHTUEiyG7Qv/DMbmxgwtgM+Be7QIMzQDdpMHcQkwbMgAAAABJRU5ErkJggg=="},{"id":"cabeca","nome":"Cabeça","pai":"tronco","z":8,"x":21,"y":7,"w":16,"h":19,"pivo":[30.5,25],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAATCAYAAACZZ43PAAAAgElEQVR4nGNgQANmGmr/8WF09RgaPx2XxYuxGkSMRmwGUccAcjSjGFLsEPz/Xu0Cyg0gxxAMA/Bhig3AZgh9DaBqGID0gDDZBsDEQHoxEhIhA5DFUAxAz0z4bId5ASUvwBQjG4QrAFE0o+cHQqkSQzMp5QHIYJwFCr4SCeYqbOoBO6i4y4nSyU8AAAAASUVORK5CYII="},{"id":"bracoE","nome":"Braço (tela esq.)","pai":"tronco","z":6,"x":21,"y":30,"w":4,"h":13,"pivo":[23,30.5],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAANCAYAAACO/s+2AAAAKElEQVR4nGNgYGBgKHYI/n+vdgEYM1BDAJlDWIAqVsKAmYbafxAGsQEVfGinQW+wHAAAAABJRU5ErkJggg=="},{"id":"bracoD","nome":"Braço (tela dir.)","pai":"tronco","z":7,"x":33,"y":31,"w":7,"h":17,"pivo":[37,32],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAARCAYAAAAR3bZVAAAAPElEQVR4nGNgwALu1S74j1UQhnFKYCigkSQ2BQMqSbpXzDTUwAz92f+x6wQpQJcEicElsUrAAEgAhmFiAOFV0yORil0bAAAAAElFTkSuQmCC","sombra":{"np":[1,0],"rampa":[[81,45,58],[115,64,83],[222,125,160],[255,143,184]],"lim":[-0.1,0.2,0.9],"v":"gICAgIBVgICAgKsAVYCAgJrNADNmgICazQAzZoCAms0AM2aAgJrNADNmgICAoeAgX4CAgKHgIF+AgICh4CBfgICAoeAgX4CAgKHgIF+AgJrNADNmgICazQAzZoCWgOsVQGqAgICrACaAgICrACaAgICAgICAgIA="}},{"id":"Ecoxa","nome":"Coxa (tela esq.)","pai":"raiz","z":1,"x":23,"y":43,"w":8,"h":9,"pivo":[27,44],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAJCAYAAAAPU20uAAAAKElEQVR4nGOQyTX6r78rFAMzwAAuBXCFtFMAE8fpDsoVwBTh9S5IDADrbYpU8+3xfgAAAABJRU5ErkJggg=="},{"id":"Ecanela","nome":"Canela+pé (tela esq.)","pai":"Ecoxa","z":0.5,"x":24,"y":52,"w":7,"h":7,"pivo":[27.5,52],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAMElEQVR4nGNgYGBgkMk1+q+/KxQFg8QYaCTZYMv7/0OxBAYGiWOVBEvAAIiDjGHiAPxPVjOlWA2IAAAAAElFTkSuQmCC"},{"id":"Dcoxa","nome":"Coxa (tela dir.)","pai":"raiz","z":3,"x":31,"y":44,"w":6,"h":8,"pivo":[34,44],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAICAYAAADaxo44AAAAI0lEQVR4nGPQ3xX6H4QZ0AFMAkOSKAkUSXQJEJbJNfpPRQkAtgBOiYBHs6UAAAAASUVORK5CYII="},{"id":"Dcanela","nome":"Canela+pé (tela dir.)","pai":"Dcoxa","z":2,"x":31,"y":52,"w":7,"h":10,"pivo":[34.5,52],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAKCAYAAAB4zEQNAAAANklEQVR4nGPQ3xX6Hx3L5Br9ZwABEIMkScp0EyfZYMuLXRIk8aFYAgODxLFKgiVgAMRBxjBxAHOIfjp8u3wjAAAAAElFTkSuQmCC"}]};
+const RIG_BASE_S = {"versao":2,"nome":"Personagem base (S)","w":64,"h":64,"luz":225,"partes":[{"id":"raiz","nome":"Quadril (raiz)","pai":null,"pivo":[32,45],"z":0},{"id":"tronco","nome":"Tronco","pai":"raiz","z":5,"x":23,"y":22,"w":17,"h":24,"pivo":[32,42],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAYCAYAAAAcYhYyAAAAxUlEQVR4nM2UvQ0CMQyFby2qbMAolLQZAYkiC9AwAi1L0N0sQUZ6J/NiO+cCiUiv8c8X/+RuWeisj1uHXvfLJm3nnOE8r+evBJb43eTT8dCh6BI3TgwoW27SgSzxI3YDaQDPQhIgns8AAswbqjVcs22GRNtJQSL9OSQDwjNwIXqt+vWyPYRYq2WlIFYrKchsJiZIfxezwbrV/BRi/V92QaJqwg2JoZTy0QyCOHNDcO6VCam1dtEsGXHmO4Ezo6GV1loaInlvz0VG3ouM7fEAAAAASUVORK5CYII="},{"id":"cabeca","nome":"Cabeça","pai":"tronco","z":8,"x":23,"y":7,"w":17,"h":18,"pivo":[31,24],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAASCAYAAAC9+TVUAAAAuElEQVR4nGNgwALy/Cz/48LY1GPVfHfHYpwYr2EgiWsr+vEaAMMgdVgNIuQCbC4i2xU4XQMzhBTv4DWEkEHI6vAaQiymjSEwp5ppqIEkwBhZA0gchmFehhuCnsAOTir7//Lu3f82WpJwxSAaxAeJg+QxEh6IQJYAaQCBymAblAAF8UEAOeBB+uCGkJI+cCY6fHkGV5RjzUMUJ3uYIchhg56wkMXhYYErJ6MbhI7xGoAMcBkEEsemHgCLR7vVJik+/QAAAABJRU5ErkJggg=="},{"id":"bracoE","nome":"Braço (tela esq.)","pai":"tronco","z":6,"x":22,"y":27,"w":5,"h":9,"pivo":[24,28],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAJCAYAAAD6reaeAAAAK0lEQVR4nGNgYGBgyPOz/H9tRf//uzsW/2dAFyAsCBMgXvDgpLL/ID6FggAsgGq+5At4RgAAAABJRU5ErkJggg=="},{"id":"bracoD","nome":"Braço (tela dir.)","pai":"tronco","z":7,"x":37,"y":27,"w":6,"h":9,"pivo":[40,28],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAJCAYAAAARml2dAAAAMElEQVR4nGO4u2PxfxC+tqL/f56f5X8GGCAoAcLESYA4WI1DlkDRhVcCZASGJC4JAJ22d71YQzhWAAAAAElFTkSuQmCC"},{"id":"antebE","nome":"Antebraço (tela esq.)","pai":"bracoE","z":5.5,"x":21,"y":34,"w":6,"h":12,"pivo":[23.5,36],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAMCAYAAABBV8wuAAAARklEQVR4nGNgYGBgyPOz/H93x2IwPjip7D+Iz4BTAlkQrwRWY4iXuLaiH7cEyFKcEiAcbKgOkQABEAcmiVUChFEkYJLIggBP2Y+wWr71WwAAAABJRU5ErkJggg=="},{"id":"antebD","nome":"Antebraço (tela dir.)","pai":"bracoD","z":6.5,"x":37,"y":34,"w":6,"h":11,"pivo":[40.5,36],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAALCAYAAABcUvyWAAAAQUlEQVR4nGPI87P8f21F//+7OxbDMUiMAacECIAYNJAA2YchcXBSGaYESBBDIthQHS4IYjPAAIgDEsSQgEkiCwIAbIGGm7b5xEAAAAAASUVORK5CYII="},{"id":"Ecoxa","nome":"Coxa (tela esq.)","pai":"raiz","z":1,"x":25,"y":43,"w":8,"h":12,"pivo":[28,46],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMCAYAAABfnvydAAAAWklEQVR4nGNgYGBgqK+v/w/C9vb2GJgBWQE2zABSNW3aNNIVwI2HKUBXhKIAmyK4gjw/y/8HJ5Xh9gFMAToGiTPAADZFGAqurehHwRgK7u5YDMYEFcAUwRQAAJLMwhLkEKU7AAAAAElFTkSuQmCC"},{"id":"Ecanela","nome":"Canela+pé (tela esq.)","pai":"Ecoxa","z":0.5,"x":25,"y":53,"w":7,"h":8,"pivo":[28,54.5],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAICAYAAAA1BOUGAAAAOElEQVR4nGNgYGBgyPOz/H93x2IwvraiH4xBYgzokjAFtJQEESAOsuTBSWWokjAMl4ABEAcZw8QBsjJ92A/FkbwAAAAASUVORK5CYII="},{"id":"Dcoxa","nome":"Coxa (tela dir.)","pai":"raiz","z":3,"x":32,"y":43,"w":8,"h":12,"pivo":[36,46],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAMCAYAAABfnvydAAAAWUlEQVR4nGOwt7f/j4zr6+vBmAEGYALYMEEFIBMZQMS0adNwKwABXIowFKArQlGATRFcQZ6f5f+Dk8r+o3sZQwE6BonDFVxb0Y9bAbIiZIxTwd0di8EYJAYARCXFKZJOOR4AAAAASUVORK5CYII="},{"id":"Dcanela","nome":"Canela+pé (tela dir.)","pai":"Dcoxa","z":2,"x":34,"y":53,"w":7,"h":9,"pivo":[36,54.5],"img":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAJCAYAAAD+WDajAAAANUlEQVR4nGPI87P8f21FPwoGiTGAALLk3R2LwRhDEiZBL8mDk8pQJDFcDFKA1TswBcgYJAYAKsCN8JodPnQAAAAASUVORK5CYII="}]};
+// Tela de animação por ossos do editor-pixel (usa ANIM de anim_nucleo.js, ANIM_PRESETS e RIG_PADRAO).
+(() => {
+  const q = id => document.getElementById(id), A = ANIM, CW = 18;
+  // personagens: cada um tem seu esqueleto e suas animações guardadas à parte no navegador
+  const RIGS = { manequim: { nome: 'Manequim (vista SW)', rig: RIG_PADRAO, ls: 'pixel_editor_anim', arq: 'manequim' }, base: { nome: 'Personagem base (vista S)', rig: RIG_BASE_S, ls: 'pixel_editor_anim_baseS', arq: 'personagem_base_S' } };
+  let qual = 'manequim'; try { const k = localStorage.getItem('pixel_editor_anim_qual'); if (RIGS[k]) qual = k; } catch (e) { }
+  let LS = RIGS[qual].ls;
+  let rig = null, imgs = {}, anims = {}, vistos = [], nome = '', frame = 0, osso = 'tronco', modo = 'gira', tmp = null, copia = null, zoom = 8, timer = 0, drag = null, scrub = false, ultG = 0;
+  const undoA = [], redoA = [], cvA = q('aCv'), cx = cvA.getContext('2d'), off = document.createElement('canvas'), onion = document.createElement('canvas');
+  const anim = () => anims[nome], bone = id => rig.partes.find(p => p.id === id), clona = o => JSON.parse(JSON.stringify(o));
+  const arred = (v, m) => Math.round(v * m) / m;
+
+  // ---------- carregar o esqueleto (decodifica os PNG das peças) ----------
+  function carregaRig(r) {
+    return Promise.all(r.partes.filter(p => p.img).map(p => new Promise(ok => {
+      const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); imgs[p.id] = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; if (p.sombra) { const b = atob(p.sombra.v), v = new Int8Array(b.length); for (let i = 0; i < b.length; i++) v[i] = b.charCodeAt(i) << 24 >> 24; imgs[p.id].v = v; } ok(); }; im.src = p.img;
+    }))).then(() => { rig = r; off.width = onion.width = r.w; off.height = onion.height = r.h; if (!bone(osso)) osso = r.partes[0].id; });
+  }
+  // ---------- guardar / desfazer ----------
+  const snapA = () => JSON.stringify({ anims, nome, w: rig.w, h: rig.h, luz: rig.luz, pecas: Object.fromEntries(rig.partes.map(p => [p.id, { pivo: p.pivo, x: p.x, y: p.y }])) });
+  function guarda(forca) { const t = Date.now(); if (!forca && t - ultG < 500) { ultG = t; return; } ultG = t; undoA.push(snapA()); if (undoA.length > 60) undoA.shift(); redoA.length = 0; }
+  function restauraA(s) { const o = JSON.parse(s); anims = o.anims; nome = o.nome; rig.partes.forEach(p => { const s = o.pecas[p.id]; if (s) { p.pivo = s.pivo; if (s.x !== undefined) { p.x = s.x; p.y = s.y; } } }); rig.luz = o.luz; rig.w = o.w; rig.h = o.h; off.width = onion.width = rig.w; off.height = onion.height = rig.h; tmp = null; salva(); fit(); ui(); }
+  function tamanho(nw, nh) {   // muda o tamanho do quadro: o personagem continua centralizado e com os pés a 2 px da borda de baixo
+    nw = Math.max(16, Math.min(256, nw | 0 || rig.w)); nh = Math.max(16, Math.min(256, nh | 0 || rig.h)); if (nw === rig.w && nh === rig.h) return;
+    guarda(true); const dx = Math.round((nw - rig.w) / 2), dy = nh - rig.h;
+    rig.partes.forEach(p => { if (p.x !== undefined) { p.x += dx; p.y += dy; } p.pivo = [p.pivo[0] + dx, p.pivo[1] + dy]; });
+    rig.w = nw; rig.h = nh; off.width = onion.width = nw; off.height = onion.height = nh; salva(); fit(); ui();
+  }
+  function desfaz() { if (!undoA.length) return; redoA.push(snapA()); restauraA(undoA.pop()); }
+  function refaz() { if (!redoA.length) return; undoA.push(snapA()); restauraA(redoA.pop()); }
+  let tSalva = 0; function salva() { clearTimeout(tSalva); tSalva = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ rig, anims, nome, vistos })); } catch (e) { } }, 300); }
+  const aviso = t => { const d = q('aDica'); d.textContent = t; clearTimeout(aviso.t); aviso.t = setTimeout(() => d.textContent = dicaModo(), 3500); };
+  const dicaModo = () => ({ gira: 'Arraste no desenho para girar o osso selecionado (clique numa peça para escolhê-la).', move: 'Arraste para deslocar o osso selecionado.', pivo: 'Arraste o ponto para mudar onde o osso gira (vale para todas as animações).' })[modo];
+
+  // ---------- pose / chaves ----------
+  function pose(f = frame) { const p = A.poseEm(anim(), f, rig); if (tmp && tmp.frame === f) p[tmp.id] = Object.assign({}, tmp.pose); return p; }
+  const temChave = (id, f) => !!(anim().chaves[id] && anim().chaves[id][f]);
+  function poeChave(id, f, v) { const c = anim().chaves; (c[id] ||= {})[f] = { r: v.r, dx: v.dx, dy: v.dy, sx: v.sx, sy: v.sy }; if (tmp && tmp.id === id && tmp.frame === f) tmp = null; }
+  function aplica(id, mud) { const v = Object.assign({}, pose()[id], mud); if (q('aAuto').checked) poeChave(id, frame, v); else tmp = { id, frame, pose: v }; salva(); }
+  function apagaChave(id, f) { const c = anim().chaves[id]; if (c && c[f] !== undefined && A.quadrosDe(c).length > 1) { guarda(true); delete c[f]; salva(); ui(); } else if (c && c[f]) aviso('Cada osso precisa de pelo menos uma chave.'); }
+
+  // ---------- desenho ----------
+  function fit() { const v = q('aView'), r = v.getBoundingClientRect(); if (!rig || r.width < 50) return; zoom = Math.max(2, Math.min(Math.floor((r.width - 20) / rig.w), Math.floor((r.height - 20) / rig.h))); cvA.width = rig.w * zoom; cvA.height = rig.h * zoom; desenha(); }
+  function pinta(c, buf, alfa) { const x = c.getContext('2d'); x.putImageData(new ImageData(buf, rig.w, rig.h), 0, 0); cx.globalAlpha = alfa; cx.drawImage(c, 0, 0, rig.w * zoom, rig.h * zoom); cx.globalAlpha = 1; }
+  const optR = () => ({ luzFixa: q('aLuzFixa').checked });
+  function desenha() {
+    if (!rig || !anim()) return; const W = rig.w, H = rig.h, Z = zoom;
+    cx.imageSmoothingEnabled = false;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { cx.fillStyle = ((x + y) / 2) % 2 ? '#3c3834' : '#46413c'; cx.fillRect(x * Z, y * Z, 2 * Z, 2 * Z); }
+    cx.fillStyle = '#ffffff22'; cx.fillRect(0, (H - 2) * Z, W * Z, 1);   // chão (os pés ficam a 2 px da borda)
+    cx.fillStyle = '#ffffff10'; cx.fillRect((W / 2) * Z, 0, 1, H * Z);
+    if (q('aCeb').checked && frame > 0) { const x = onion.getContext('2d'); x.clearRect(0, 0, W, H); pinta(onion, A.renderiza(rig, imgs, pose(frame - 1), optR()), .3); }
+    const P = pose(); pinta(off, A.renderiza(rig, imgs, P, optR()), 1);
+    if (q('aVeOssos').checked) {
+      const S = A.resolve(rig, P), pt = p => [S[p.id].pivo[0] * Z, S[p.id].pivo[1] * Z];
+      cx.lineWidth = 1.5; cx.strokeStyle = '#7ac0ff'; rig.partes.forEach(p => { if (!p.pai) return; const a = pt(bone(p.pai)), b = pt(p); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); });
+      rig.partes.forEach(p => { const [x, y] = pt(p), sel = p.id === osso; cx.fillStyle = sel ? '#ffd76a' : temChave(p.id, frame) ? '#ffb347' : '#2f8cff'; cx.strokeStyle = '#000'; cx.beginPath(); cx.arc(x, y, sel ? 5 : 3.5, 0, 7); cx.fill(); cx.stroke(); });
+    }
+  }
+  // ---------- painéis ----------
+  function listaUi() {
+    const prof = p => (p.pai ? 1 + prof(bone(p.pai)) : 0);
+    q('aLista').innerHTML = rig.partes.map(p => `<div data-o="${p.id}" class="${p.id === osso ? 'on' : ''}" style="padding-left:${6 + prof(p) * 14}px"><b class="${temChave(p.id, frame) ? 'k' : ''}"></b>${p.nome}</div>`).join('');
+    q('aNomeOsso').textContent = bone(osso).nome;
+  }
+  function numUi() {
+    const v = pose()[osso], m = { aR: 'r', aDx: 'dx', aDy: 'dy', aSx: 'sx', aSy: 'sy' };
+    for (const [id, c] of Object.entries(m)) { const el = q(id); if (document.activeElement !== el) el.value = arred(v[c], 100); }
+    document.querySelectorAll('.bM button').forEach(b => b.classList.toggle('on', b.id === { gira: 'mGira', move: 'mMove', pivo: 'mPivo' }[modo]));
+  }
+  function tlUi() {
+    const a = anim(), n = a.n, T = q('aTLin'); T.style.gridTemplateColumns = `150px repeat(${n},${CW}px)`;
+    let h = '<div class="c r h">Quadro</div>'; for (let f = 0; f < n; f++) h += `<div class="c h${f === frame ? ' cur' : ''}" data-f="${f}" data-o="">${f + 1}</div>`;
+    for (const p of rig.partes) { h += `<div class="c r${p.id === osso ? ' on' : ''}" data-o="${p.id}" data-f="">${p.nome}</div>`; for (let f = 0; f < n; f++) { const k = temChave(p.id, f); h += `<div class="c${f === frame ? ' cur' : ''}${k ? ' k' : ''}${k && p.id === osso && f === frame ? ' sel' : ''}" data-f="${f}" data-o="${p.id}">${k ? '◆' : ''}</div>`; } }
+    T.innerHTML = h;
+  }
+  function topUi() {
+    const s = q('aSel'); s.innerHTML = Object.keys(anims).map(k => `<option${k === nome ? ' selected' : ''}>${k.replace(/</g, '&lt;')}</option>`).join('');
+    const a = anim(); for (const [id, v] of [['aN', a.n], ['aFps', a.fps]]) if (document.activeElement !== q(id)) q(id).value = v; q('aInt').value = a.interp;
+    for (const [i, v] of [['aW', rig.w], ['aH', rig.h], ['aLuz', rig.luz == null ? 225 : rig.luz]]) if (document.activeElement !== q(i)) q(i).value = v;
+    q('aPlay').textContent = timer ? '■ Parar' : '▶ Tocar';
+  }
+  function ui() { if (!rig || !anim()) return; if (frame >= anim().n) frame = anim().n - 1; topUi(); listaUi(); numUi(); tlUi(); desenha(); }
+  function vaiPara(f) { frame = Math.max(0, Math.min(anim().n - 1, f)); tmp = null; ui(); const c = q('aTL'), x = 150 + frame * CW; if (x > c.scrollLeft + c.clientWidth - CW) c.scrollLeft = x - c.clientWidth + 2 * CW; else if (x - 150 < c.scrollLeft) c.scrollLeft = Math.max(0, x - 150 - CW); }
+
+  // ---------- tocar ----------
+  function tocar() {
+    if (timer) { clearInterval(timer); timer = 0; topUi(); return; }
+    if (!q('aLoop').checked && frame >= anim().n - 1) frame = 0;
+    timer = setInterval(() => { if (frame >= anim().n - 1) { if (q('aLoop').checked) frame = 0; else { tocar(); return; } } else frame++; tmp = null; ui(); }, 1000 / anim().fps); topUi();
+  }
+  const paraTocar = () => { if (timer) { clearInterval(timer); timer = 0; } };
+
+  // ---------- mouse no desenho ----------
+  const ptDe = e => { const r = cvA.getBoundingClientRect(); return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom]; };
+  cvA.addEventListener('pointerdown', e => {
+    if (!rig) return; paraTocar(); const [x, y] = ptDe(e), P = pose(), S = A.resolve(rig, P);
+    let melhor = null, dm = 7 / zoom + 1e-9; rig.partes.forEach(p => { const d = Math.hypot(S[p.id].pivo[0] - x, S[p.id].pivo[1] - y); if (d < dm) { dm = d; melhor = p.id; } });
+    if (!melhor) melhor = A.quemEm(rig, imgs, P, Math.floor(x), Math.floor(y));
+    if (melhor) osso = melhor;
+    guarda(true); const v = P[osso], pv = S[osso].pivo;
+    drag = { modo, x0: x, y0: y, a0: Math.atan2(y - pv[1], x - pv[0]), v0: { ...v }, pv, base: S[osso].base, piv0: [...bone(osso).pivo] };
+    try { cvA.setPointerCapture(e.pointerId); } catch (_) { } ui(); e.preventDefault();
+  });
+  cvA.addEventListener('pointermove', e => {
+    if (!drag) return; const [x, y] = ptDe(e), d = drag, b = d.base;
+    if (d.modo === 'gira') { let da = (Math.atan2(y - d.pv[1], x - d.pv[0]) - d.a0) * 180 / Math.PI; da = ((da + 540) % 360) - 180; let r = d.v0.r + da; r = e.shiftKey ? Math.round(r / 15) * 15 : Math.round(r); aplica(osso, { r }); }
+    else if (d.modo === 'move') { const det = (b[0] * b[3] - b[1] * b[2]) || 1e-9, mx = x - d.x0, my = y - d.y0; aplica(osso, { dx: arred(d.v0.dx + (b[3] * mx - b[2] * my) / det, 2), dy: arred(d.v0.dy + (-b[1] * mx + b[0] * my) / det, 2) }); }
+    else { const p = bone(osso); p.pivo = [arred(d.piv0[0] + x - d.x0, 2), arred(d.piv0[1] + y - d.y0, 2)]; salva(); }
+    ui();
+  });
+  const solta = e => { if (drag) { drag = null; try { cvA.releasePointerCapture(e.pointerId); } catch (_) { } } };
+  cvA.addEventListener('pointerup', solta); cvA.addEventListener('pointercancel', solta);
+
+  // ---------- linha do tempo ----------
+  const tl = q('aTL');
+  function noTl(e) { const el = document.elementFromPoint(e.clientX, e.clientY); if (el && el.dataset && el.closest('#aTLin')) { if (el.dataset.o) osso = el.dataset.o; if (el.dataset.f !== '' && el.dataset.f !== undefined) vaiPara(+el.dataset.f); else ui(); } }
+  tl.addEventListener('pointerdown', e => { paraTocar(); topUi(); scrub = true; noTl(e); });
+  tl.addEventListener('pointermove', e => { if (scrub && e.buttons) { const el = document.elementFromPoint(e.clientX, e.clientY); if (el && el.dataset && el.dataset.f !== '' && el.dataset.f !== undefined && +el.dataset.f !== frame) vaiPara(+el.dataset.f); } });
+  addEventListener('pointerup', () => { scrub = false; });
+  q('aLista').addEventListener('click', e => { const d = e.target.closest('[data-o]'); if (d) { osso = d.dataset.o; ui(); } });
+
+  // ---------- botões ----------
+  const id = (i, fn) => q(i).addEventListener('click', fn);
+  id('mGira', () => { modo = 'gira'; numUi(); aviso(dicaModo()); }); id('mMove', () => { modo = 'move'; numUi(); aviso(dicaModo()); }); id('mPivo', () => { modo = 'pivo'; numUi(); aviso(dicaModo()); });
+  for (const [i, c] of [['aR', 'r'], ['aDx', 'dx'], ['aDy', 'dy'], ['aSx', 'sx'], ['aSy', 'sy']]) q(i).addEventListener('input', () => { const v = parseFloat(q(i).value); if (isNaN(v)) return; guarda(); aplica(osso, { [c]: v }); listaUi(); tlUi(); desenha(); });
+  id('kOsso', () => { guarda(true); poeChave(osso, frame, pose()[osso]); salva(); ui(); });
+  id('kTodos', () => { guarda(true); const P = pose(); rig.partes.forEach(p => poeChave(p.id, frame, P[p.id])); salva(); ui(); });
+  id('kApaga', () => apagaChave(osso, frame));
+  id('kZera', () => { guarda(true); poeChave(osso, frame, A.POSE0()); salva(); ui(); });
+  id('pCopia', () => { copia = clona(pose()); aviso('Pose copiada.'); });
+  id('pCola', () => { if (!copia) { aviso('Copie uma pose primeiro (Copiar pose).'); return; } guarda(true); rig.partes.forEach(p => poeChave(p.id, frame, copia[p.id])); salva(); ui(); });
+  id('aPlay', tocar);
+  q('aSel').addEventListener('change', () => { paraTocar(); nome = q('aSel').value; frame = 0; tmp = null; salva(); ui(); });
+  const nomeUnico = base => { let n = base, i = 2; while (anims[n]) n = base + ' ' + i++; return n; };
+  id('aNova', () => { const n = prompt('Nome da nova animação:', 'Nova'); if (!n) return; guarda(true); const k = nomeUnico(n.trim()); anims[k] = A.novaAnim(k, rig, 12); nome = k; frame = 0; salva(); ui(); });
+  id('aDup', () => { const n = prompt('Nome da cópia:', nome + ' cópia'); if (!n) return; guarda(true); const k = nomeUnico(n.trim()), c = clona(anim()); c.nome = k; anims[k] = c; nome = k; salva(); ui(); });
+  id('aRen', () => { const n = prompt('Novo nome:', nome); if (!n || n.trim() === nome) return; guarda(true); const k = nomeUnico(n.trim()), c = anim(); c.nome = k; const novo = {}; for (const [kk, v] of Object.entries(anims)) novo[kk === nome ? k : kk] = v; anims = novo; nome = k; salva(); ui(); });
+  id('aDel', () => { if (Object.keys(anims).length < 2) { aviso('Precisa sobrar pelo menos uma animação.'); return; } if (!confirm('Apagar a animação "' + nome + '"?')) return; guarda(true); delete anims[nome]; nome = Object.keys(anims)[0]; frame = 0; salva(); ui(); });
+  q('aN').addEventListener('change', () => { guarda(true); anim().n = Math.max(2, Math.min(120, parseInt(q('aN').value) || 12)); if (frame >= anim().n) frame = anim().n - 1; salva(); ui(); });
+  q('aFps').addEventListener('change', () => { guarda(true); anim().fps = Math.max(1, Math.min(60, parseInt(q('aFps').value) || 12)); if (timer) { tocar(); tocar(); } salva(); ui(); });
+  q('aInt').addEventListener('change', () => { guarda(true); anim().interp = q('aInt').value; salva(); ui(); });
+  for (const i of ['aW', 'aH']) q(i).addEventListener('change', () => tamanho(parseInt(q('aW').value), parseInt(q('aH').value)));
+  q('aLuz').addEventListener('change', () => { const v = parseFloat(q('aLuz').value); if (isNaN(v)) return; guarda(true); rig.luz = ((v % 360) + 360) % 360; salva(); ui(); });
+  for (const i of ['aCeb', 'aVeOssos', 'aLuzFixa']) q(i).addEventListener('change', desenha);
+  id('aFecha', () => { paraTocar(); q('anim').classList.remove('on'); });
+
+  // ---------- exportar / salvar ----------
+  function baixa(nomeArq, url) { if (typeof download === 'function') download(nomeArq, url); else { const a = document.createElement('a'); a.href = url; a.download = nomeArq; a.click(); } }
+  const limpaNome = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '_').toLowerCase();
+  id('aExpPng', () => {
+    const a = anim(), W = rig.w, H = rig.h, esp = q('aEsp').checked, c = document.createElement('canvas'); c.width = W * a.n; c.height = H * (esp ? 2 : 1); const x = c.getContext('2d'), t = document.createElement('canvas'); t.width = W; t.height = H;
+    for (let f = 0; f < a.n; f++) {
+      t.getContext('2d').putImageData(new ImageData(A.renderiza(rig, imgs, A.poseEm(a, f, rig)), W, H), 0, 0); x.drawImage(t, f * W, 0);
+      if (esp) { x.save(); x.translate(f * W + W, H); x.scale(-1, 1); x.drawImage(t, 0, 0); x.restore(); }
+    }
+    c.toBlob(b => { baixa('anim_' + limpaNome(nome) + '_' + a.n + 'q_' + W + 'x' + H + (esp ? '_SW-SE' : '_SW') + '.png', URL.createObjectURL(b)); aviso('Exportado: ' + a.n + ' quadros de ' + W + '×' + H + (esp ? ', linha de cima = SW, de baixo = SE (espelho).' : '.')); });
+  });
+  id('aLeva', () => {   // vira um desenho do editor: quadros lado a lado numa camada, para retocar à mão
+    const a = anim(), W = rig.w, H = rig.h; paraTocar();
+    if (!confirm('Vai criar um desenho novo no editor de pixel (' + (W * a.n) + '×' + H + ') com os ' + a.n + ' quadros de "' + nome + '" lado a lado.' + String.fromCharCode(10, 10) + 'O desenho que está aberto no editor agora será SUBSTITUÍDO (se quiser guardá-lo, volte e use "Salvar projeto" antes).' + String.fromCharCode(10, 10) + 'Continuar?')) return;
+    const t = document.createElement('canvas'); t.width = W; t.height = H;
+    novoDoc(W * a.n, H); const l = layers[0]; l.nome = 'Quadros - ' + nome;
+    for (let f = 0; f < a.n; f++) { t.getContext('2d').putImageData(new ImageData(A.renderiza(rig, imgs, A.poseEm(a, f, rig)), W, H), 0, 0); l.x.drawImage(t, f * W, 0); }
+    l.sujo = true; q('anim').classList.remove('on'); camadasUi(); ajusta(); redraw(); salvaAuto();
+  });
+  id('aSalva', () => { baixa('animacoes_' + RIGS[qual].arq + '.anim.json', URL.createObjectURL(new Blob([JSON.stringify({ versao: 1, rig, anims })], { type: 'application/json' }))); aviso('Animações salvas (inclui o esqueleto com os pivôs).'); });
+  id('aAbre', () => q('aFile').click());
+  q('aFile').addEventListener('change', () => { const f = q('aFile').files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const j = JSON.parse(r.result); if (!j.anims || !j.rig) throw 0; guarda(true); paraTocar(); imgs = {}; await carregaRig(j.rig); anims = j.anims; nome = Object.keys(anims)[0]; frame = 0; salva(); fit(); ui(); aviso('Animações abertas.'); } catch (e) { alert('Esse arquivo não é de animações do editor.'); } q('aFile').value = ''; }; r.readAsText(f); });
+
+  // ---------- teclado (enquanto a tela de animação está aberta, o editor não recebe as teclas) ----------
+  addEventListener('keydown', e => {
+    if (!q('anim').classList.contains('on')) return;
+    e.stopImmediatePropagation();
+    const t = e.target, campo = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+    if (campo) { if (e.key === 'Enter' || e.key === 'Escape') t.blur(); return; }
+    const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey; let ok = true;
+    if (ctrl && k === 'z') (e.shiftKey ? refaz : desfaz)(); else if (ctrl && k === 'y') refaz();
+    else if (ctrl && k === 'c') q('pCopia').click(); else if (ctrl && k === 'v') q('pCola').click();
+    else if (k === ' ') tocar(); else if (k === 'arrowright') { paraTocar(); vaiPara(frame + 1); } else if (k === 'arrowleft') { paraTocar(); vaiPara(frame - 1); }
+    else if (k === 'home') vaiPara(0); else if (k === 'end') vaiPara(anim().n - 1);
+    else if (k === 'i') (e.shiftKey ? q('kTodos') : q('kOsso')).click();
+    else if (k === 'delete' || k === 'backspace') apagaChave(osso, frame);
+    else if (k === 'g') q('mGira').click(); else if (k === 'm') q('mMove').click();
+    else ok = false;
+    if (ok) e.preventDefault();
+  }, true);
+  addEventListener('resize', () => { if (q('anim').classList.contains('on')) fit(); });
+
+  // ---------- abrir a tela ----------
+  let pronto = null;
+  q('aPers').innerHTML = Object.entries(RIGS).map(([k, v]) => '<option value="' + k + '"' + (k === qual ? ' selected' : '') + '>' + v.nome + '</option>').join('');
+  q('aPers').addEventListener('change', async () => {
+    const nv = q('aPers').value; if (!RIGS[nv] || nv === qual) return; paraTocar(); clearTimeout(tSalva); try { localStorage.setItem(LS, JSON.stringify({ rig, anims, nome, vistos })); localStorage.setItem('pixel_editor_anim_qual', nv); } catch (e) { }
+    qual = nv; LS = RIGS[qual].ls; imgs = {}; undoA.length = redoA.length = 0; tmp = null; copia = null; pronto = null; await inicia(); frame = 0; fit(); ui(); aviso('Personagem: ' + RIGS[qual].nome);
+  });
+  function inicia() {
+    if (pronto) return pronto;
+    return pronto = (async () => {
+      let salvo = null; try { salvo = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { }
+      const RIG_PADRAO = RIGS[qual].rig;
+      const velho = salvo && salvo.rig && qual === 'base' && (salvo.rig.versao || 0) < (RIG_PADRAO.versao || 0);   // esqueleto novo do personagem base (ex.: ganhou antebraço): usa o novo e mantém as animações
+      const r0 = clona(salvo && salvo.rig && salvo.rig.partes && !velho ? salvo.rig : RIG_PADRAO);
+      // esqueleto salvo antes da sombra dinâmica: ganha a peça nova (mesmo tamanho/posição) sem perder pivôs nem animações
+      for (const pp of RIG_PADRAO.partes) if (pp.sombra) { const sp = r0.partes.find(p => p.id === pp.id); if (sp && !sp.sombra && sp.w === pp.w && sp.h === pp.h) { sp.img = pp.img; sp.sombra = clona(pp.sombra); } }
+      if (r0.luz == null) r0.luz = RIG_PADRAO.luz == null ? 225 : RIG_PADRAO.luz;
+      await carregaRig(r0);
+      if (salvo && salvo.anims && Object.keys(salvo.anims).length) { anims = salvo.anims; nome = anims[salvo.nome] ? salvo.nome : Object.keys(anims)[0]; }
+      else { anims = {}; nome = 'Sentar'; }
+      for (const a of Object.values(anims)) for (const p of r0.partes) if (!a.chaves[p.id] || !Object.keys(a.chaves[p.id]).length) a.chaves[p.id] = { 0: { r: 0, dx: 0, dy: 0, sx: 1, sy: 1 } };   // ossos novos começam em repouso
+      // animações iniciais novas aparecem sozinhas (uma vez só: se você apagar uma, ela não volta)
+      vistos = (salvo && salvo.vistos) || (salvo && salvo.anims ? ['Parado', 'Sentar', 'Pular', 'Cair'] : []);
+      ANIM_PRESETS(rig).forEach(a => { if (!vistos.includes(a.nome)) { vistos.push(a.nome); if (!anims[a.nome]) anims[a.nome] = a; } });
+      salva();
+    })();
+  }
+  q('bAnim').addEventListener('click', async () => { await inicia(); q('anim').classList.add('on'); frame = 0; requestAnimationFrame(() => { fit(); ui(); aviso(dicaModo()); }); });
+  window.__anim = { inicia, estado: () => ({ rig, anims, nome, frame, osso }), ui, vaiPara };   // para testes
+})();
+/*ANIM-JS-FIM*/
 </script></body></html>

@@ -1,0 +1,35 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cabeças do dono no corpo</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui}#top{padding:10px 14px;line-height:1.8}button{background:#3a342d;color:#ddd;border:1px solid #5a5148;border-radius:5px;padding:6px 12px;margin:0 3px;cursor:pointer}button.on{background:#c98a2b;color:#111}
+#prev{display:grid;grid-template-columns:repeat(4,auto);gap:8px;padding:8px 14px;justify-content:start}.c{background:#2a2622;border:1px solid #4a423a;border-radius:8px;padding:6px;text-align:center;color:#aaa;font-size:12px}canvas{image-rendering:pixelated;display:block}small{color:#999}</style></head><body>
+<div id="top"><b>Cabeças desenhadas por você, no corpo</b> &nbsp; <button id="pp" class="on">Parado</button><button id="pa">Andando</button><button id="pc">Correndo</button><button id="pl">Guarda</button><button id="pj">Jab + cruzado</button><button id="pm">Morrer</button> &nbsp; <button id="m2" class="on">Cabeça desenhada (fixa)</button><button id="m3">Cabeça 3D (acompanha o pescoço)</button> &nbsp; <button id="dyc">▲</button><button id="dyb">▼</button> <span id="dyv">2 px</span> &nbsp; <label><input type="checkbox" id="zoom"> ampliar 6×</label><br>
+<small>Cada direção usa exatamente os pixels que você desenhou (agora com o cabelo). Os nomes embaixo de cada quadro dizem de qual desenho a cabeça veio.</small></div>
+<div id="prev"></div>
+<script src="three.min.js"></script><script src="modelador_cabeca_motor.js"></script><script src="cabecas_dados.js"></script><script src="cabeca3d.js"></script>
+<script>
+const SKIN = [221, 184, 163], EAR = [193, 146, 118], OUT = [110, 78, 57], HAIR = [63, 63, 63], FW = E.FW, FH = E.FH;
+const DIRS = [['S', 0], ['SE', 45], ['E', 90], ['NE', 135], ['N', 180], ['NW', -135], ['W', -90], ['SW', -45]];
+const FONTE = { S: ['S', 0], SE: ['SE', 0], E: ['E', 0], NE: ['NE', 0], N: ['N', 0], NW: ['NW', 0], W: ['W', 0], SW: ['SW', 0] };
+let modo3 = false, DY = 2, pose = 'parado', Z = 3, CX0 = 18, CY0 = 8, CWd = 52, CHt = 66;
+const tmp = document.createElement('canvas'); tmp.width = FW; tmp.height = FH; const tx = tmp.getContext('2d'), prev = document.getElementById('prev');
+const pc = DIRS.map(([n]) => { const d = document.createElement('div'); d.className = 'c'; const c = document.createElement('canvas'); d.appendChild(c); d.append(n + '  ←  ' + FONTE[n][0] + (FONTE[n][1] ? ' (espelhado)' : '')); prev.appendChild(d); return c; });
+function tamanho() { Z = document.getElementById('zoom').checked ? 6 : 3; for (const c of pc) { c.width = CWd * Z; c.height = CHt * Z; c.getContext('2d').imageSmoothingEnabled = false; } }
+document.getElementById('zoom').onchange = tamanho; tamanho();
+let t0 = 0; const BT = [['pp','parado'],['pa','andar'],['pc','correr'],['pl','luta'],['pj','jab'],['pm','morrer']]; for (const [id, p] of BT) document.getElementById(id).onclick = () => { pose = p; t0 = performance.now(); BT.forEach(([i, q]) => document.getElementById(i).className = q === p ? 'on' : ''); };
+document.getElementById('dyc').onclick = () => { DY--; document.getElementById('dyv').textContent = DY + ' px'; }; document.getElementById('dyb').onclick = () => { DY++; document.getElementById('dyv').textContent = DY + ' px'; };
+const R0 = 10, VOX = C3.esculpe(CABECAS, R0, .5, 0), BW = 44, BH = 48, BX = 22, BY = 26;
+for (const [id, v] of [['m2', false], ['m3', true]]) document.getElementById(id).onclick = () => { modo3 = v; document.getElementById('m2').className = v ? '' : 'on'; document.getElementById('m3').className = v ? 'on' : ''; };
+function compoe3(px, ax, ay, M) {
+  const cx = Math.round(ax), cy = Math.round(ay) - 10 + DY, hp = C3.desenhaR(CABECAS, VOX, R0, M, BW, BH, BX, BY), ox = cx - BX, oy = cy - BY;
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { const i = (y * BW + x) * 4; if (!hp[i + 3]) continue; const X = ox + x, Y = oy + y; if (X < 0 || Y < 0 || X >= FW || Y >= FH) continue; px.set([hp[i], hp[i + 1], hp[i + 2], 255], (Y * FW + X) * 4); }
+}
+function compoe(px, ax, ay, nome) {
+  const [k, flip] = FONTE[nome], h = CABECAS[k], x0 = Math.round(ax - h.w / 2), y0 = Math.round(ay) - h.h + DY;
+  h.linhas.forEach((lin, r) => { for (let c = 0; c < h.w; c++) { const v = lin[c]; if (v === '.') continue; const col = v === 'O' ? OUT : v === 'H' ? HAIR : v === 'E' ? EAR : SKIN, X = x0 + (flip ? h.w - 1 - c : c), Y = y0 + r; if (X < 0 || Y < 0 || X >= FW || Y >= FH) continue; px.set([col[0], col[1], col[2], 255], (Y * FW + X) * 4); } });
+}
+function loop(ag) {
+  const t = pose === "jab" || pose === "morrer" ? (Math.max(0, ag - t0) / 1000) % (E.dur(pose) + 1) : ag / 1000;
+  DIRS.forEach(([n, a], i) => { const r = E.corpo(a, pose, t); if (modo3) compoe3(r.px, r.ax, r.ay, r.M); else compoe(r.px, r.ax, r.ay, n); tx.putImageData(new ImageData(r.px, FW, FH), 0, 0); const x = pc[i].getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#8a7a70'; x.fillRect(0, 0, CWd * Z, CHt * Z); x.drawImage(tmp, CX0, CY0, CWd, CHt, 0, 0, CWd * Z, CHt * Z); });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>

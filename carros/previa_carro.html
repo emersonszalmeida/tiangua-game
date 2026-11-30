@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Prévia carro</title><style>body{margin:0;background:#6d7a52;color:#fff;font:12px system-ui}#g{display:grid;grid-template-columns:repeat(4,auto);gap:6px;padding:8px;justify-content:start}canvas{image-rendering:pixelated;background:#7f8c60}</style></head><body><div id="where">carro</div><div id="g"></div>
+<script>
+const nome = new URLSearchParams(location.search).get('n') || 'NormalCar1', Z = +(new URLSearchParams(location.search).get('z') || 2);
+const sc = document.createElement('script'); sc.src = 'sprites/' + nome + '.js'; sc.onload = () => { const j = CARRO_SPR; const im = new Image(); im.onload = () => { const [cw, ch] = j.cell; let q = 0; const cs = j.dirs.map(d => { const c = document.createElement('canvas'); c.width = cw * Z; c.height = ch * Z; document.getElementById('g').appendChild(c); return c; });
+ const draw = () => { cs.forEach((c, r) => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height); x.drawImage(im, q * cw, r * ch, cw, ch, 0, 0, cw * Z, ch * Z); }); q = (q + 1) % j.frames; }; draw(); window.__draw = draw; setInterval(draw, j.ms); }; im.src = 'sprites/' + j.arquivo; }; document.head.appendChild(sc);
+</script></body></html>

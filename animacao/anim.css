@@ -1,0 +1,29 @@
+#anim{position:fixed;inset:0;z-index:100;background:#1c1a18;display:none;flex-direction:column;color:#e8e4de}
+#anim.on{display:flex}
+#aTop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#2a2622;border-bottom:1px solid #111}
+#aTop label{display:flex;gap:4px;align-items:center}
+#aTop select{background:#3a3430;color:#eee;border:1px solid #14110f;border-radius:4px;padding:4px}
+#aTop i{width:1px;align-self:stretch;background:#555;margin:0 2px}
+#aMid{flex:1;display:flex;min-height:0}
+#aOssos{width:260px;flex:none;overflow:auto;background:#24201d;padding:8px;border-right:1px solid #111}
+#aLista div{display:flex;gap:5px;align-items:center;padding:4px 6px;border:1px solid transparent;border-radius:3px;cursor:pointer}
+#aLista div.on{background:#4a3a20;border-color:#ffd76a}
+#aLista div b{width:8px;height:8px;border-radius:50%;background:#4a4640;flex:none}
+#aLista div b.k{background:#ffd76a}
+#aView{flex:1;position:relative;background:#34302c;overflow:hidden;display:flex;align-items:center;justify-content:center;min-width:0}
+#aCv{image-rendering:pixelated;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px #0007}
+#aDica{position:absolute;left:8px;bottom:6px;color:#9a948c;font-size:11px;pointer-events:none}
+#aTL{height:215px;flex:none;overflow:auto;background:#201c19;border-top:1px solid #111;touch-action:pan-x pan-y}
+#aTLin{display:grid;width:max-content;min-width:100%;position:relative}
+#aTL .c{height:21px;border-right:1px solid #2c2722;border-bottom:1px solid #2c2722;display:flex;align-items:center;justify-content:center;font-size:10px;color:#807a72;cursor:pointer}
+#aTL .c.cur{background:#3a3020}
+#aTL .c.k{color:#ffd76a;font-size:12px}
+#aTL .c.k.sel{color:#fff}
+#aTL .r{position:sticky;left:0;z-index:2;background:#24201d;justify-content:flex-start;padding:0 8px;color:#cfc8be;font-size:12px;border-right:1px solid #000;overflow:hidden;white-space:nowrap}
+#aTL .r.on{background:#4a3a20;color:#fff}
+#aTL .h{background:#2a2622;position:sticky;top:0;z-index:3}
+#aTL .h.r{z-index:4}
+#aNum input[type=number]{width:70px}
+#aRig{margin-top:8px;padding-top:6px;border-top:1px solid #3a342e}
+.bM button.on{background:#7a5a22;border-color:#ffd76a}
+@media (max-width:900px){#aMid{flex-direction:column}#aOssos{width:auto;max-height:34%;border-right:0;border-bottom:1px solid #111}#aTL{height:170px}}

@@ -1,0 +1,10 @@
+import fs from 'node:fs'; import zlib from 'node:zlib';
+function dec(f) { const b = fs.readFileSync(f); let p = 8, W, H, ct, idat = []; while (p < b.length) { const n = b.readUInt32BE(p), t = b.toString('ascii', p + 4, p + 8); if (t === 'IHDR') { W = b.readUInt32BE(p + 8); H = b.readUInt32BE(p + 12); ct = b[p + 17]; } if (t === 'IDAT') idat.push(b.subarray(p + 8, p + 8 + n)); p += 12 + n; }
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), st = W * bpp, px = Buffer.alloc(H * st);
+  for (let y = 0; y < H; y++) { const f = raw[y * (st + 1)]; for (let x = 0; x < st; x++) { const v = raw[y * (st + 1) + 1 + x], a = x >= bpp ? px[y * st + x - bpp] : 0, u = y ? px[(y - 1) * st + x] : 0, c = x >= bpp && y ? px[(y - 1) * st + x - bpp] : 0; px[y * st + x] = (v + (f === 0 ? 0 : f === 1 ? a : f === 2 ? u : f === 3 ? (a + u) >> 1 : (() => { const pa = Math.abs(u - c), pb = Math.abs(a - c), pc = Math.abs(a + u - 2 * c); return pa <= pb && pa <= pc ? a : pb <= pc ? u : c; })())) & 255; } }
+  return { W, H, bpp, px }; }
+// uso: arqA linhaA quadroA cwA chA ancA_y  arqB linhaB quadroB cwB chB ancB_y   (alinha pelas âncoras; x âncora igual)
+const a = process.argv.slice(2), A = dec(a[0]), B = dec(a[6]), [ra, qa, cwa, cha, ya] = a.slice(1, 6).map(Number), [rb, qb, cwb, chb, yb] = a.slice(7, 12).map(Number);
+const px = (I, r, q, cw, ch, x, y) => { if (x < 0 || y < 0 || x >= cw || y >= ch) return [0, 0, 0, 0]; const i = ((r * ch + y) * I.W + q * cw + x) * I.bpp; return [I.px[i], I.px[i + 1], I.px[i + 2], I.px[i + 3]]; };
+const rows = []; for (let gy = -20; gy < 40; gy++) { let s = ''; for (let gx = 0; gx < 51; gx++) { let n = 0; for (let y = gy * 4; y < gy * 4 + 4; y++) for (let x = gx * 4; x < gx * 4 + 4; x++) { const p = px(A, ra, qa, cwa, cha, x, y + Math.round(ya) - 81), q = px(B, rb, qb, cwb, chb, x, y + Math.round(yb) - 81); if (p.some((v, k) => v !== q[k])) n++; } s += n ? (n > 7 ? '#' : '+') : '.'; } if (/[#+]/.test(s)) rows.push(String(gy * 4).padStart(4) + ' ' + s); }
+console.log(rows.join('\n'));

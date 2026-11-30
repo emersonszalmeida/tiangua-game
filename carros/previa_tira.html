@@ -1,0 +1,3 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tira</title><style>body{margin:0;background:#6d7a52}img{image-rendering:pixelated;display:block;background:#7f8c60}</style></head><body><img id="i"><script>
+const q = new URLSearchParams(location.search), n = q.get('n') || 'NormalCar1_entrar', z = +(q.get('z') || 1), im = document.getElementById('i'); const sk = +(q.get('s') || 1); im.onload = () => { im.style.width = (im.naturalWidth * z) + 'px'; im.style.marginLeft = '0px'; }; im.src = 'sprites/' + n + '.png';
+</script></body></html>

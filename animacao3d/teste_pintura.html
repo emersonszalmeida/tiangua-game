@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Pintura nas direções</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui}#top{padding:10px 14px;line-height:1.8}button{background:#3a342d;color:#ddd;border:1px solid #5a5148;border-radius:5px;padding:6px 12px;margin:0 3px;cursor:pointer}button.on{background:#c98a2b;color:#111}
+.c{background:#2a2622;border:1px solid #4a423a;border-radius:8px;padding:6px;text-align:center;color:#aaa;font-size:12px}.c.p{border-color:#c98a2b;color:#e0a550}canvas{image-rendering:pixelated;display:block;background:#8a7a70}
+#grade{display:grid;grid-template-columns:repeat(4,auto);gap:8px;padding:8px 14px;justify-content:start}</style></head><body>
+<div id="top"><b>Pintura do dono nas direções</b> &nbsp; <span id="ps"></span> &nbsp; <label><input type="checkbox" id="cp" checked> com a pintura</label> <label><input type="checkbox" id="dest"> pintura em rosa, apagados em amarelo (para ver)</label><br><span id="inf" style="color:#9c9"></span> <span style="color:#999">Cada pintura só aparece na direção em que foi feita (borda laranja = direção com pintura) e acompanha o osso quando anima.</span></div>
+<div id="grade"></div>
+<script src="three.min.js"></script><script src="teste_pintura.js"></script><script src="pintura_dados.js"></script>
+<script>
+const FW = E.FW, FH = E.FH, Z = 3;
+const ANGD = { S: 0, SE: 45, E: 90, NE: 135, N: 180, NW: -135, W: -90, SW: -45 }, NOMES = Object.keys(ANGD);
+const tmp = document.createElement('canvas'); tmp.width = FW; tmp.height = FH; const tx = tmp.getContext('2d');
+const info = [];
+for (const [nome, b64] of Object.entries(PINT)) {
+  const bin = atob(b64), ed = new Uint8ClampedArray(bin.length); for (let i = 0; i < bin.length; i++) ed[i] = bin.charCodeAt(i);
+  const base = Uint8ClampedArray.from(E.quadro(ANGD[nome], 'parado', 0, false, false));
+  const r = E.aplicaEdicao(ANGD[nome], base, ed); info.push(nome + ': ' + r.pontos + ' pontos' + (r.apagados ? ' (' + r.apagados + ' apagados)' : '') + (r.semAcerto ? ' (' + r.semAcerto + ' sem superfície)' : ''));
+}
+document.getElementById('inf').textContent = info.length ? info.join(' · ') : 'nenhuma direção pintada ainda';
+const POSES = [['parado', 'Parado'], ['andar', 'Andando'], ['correr', 'Correndo'], ['luta', 'Guarda'], ['jab', 'Jab + cruzado']]; let pose = 'andar', t0 = performance.now();
+const ps = document.getElementById('ps'); POSES.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; if (k === pose) b.className = 'on'; b.onclick = () => { pose = k; t0 = performance.now(); [...ps.children].forEach(x => x.className = x === b ? 'on' : ''); }; ps.appendChild(b); });
+const grade = document.getElementById('grade');
+const cvs = NOMES.map(n => { const d = document.createElement('div'); d.className = 'c' + (PINT[n] ? ' p' : ''); const c = document.createElement('canvas'); c.width = FW * Z; c.height = FH * Z; d.appendChild(c); d.append(n + (PINT[n] ? ' (pintada)' : '')); grade.appendChild(d); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; });
+function loop(ag) {
+  const t = Math.max(0, (ag - t0) / 1000), cp = document.getElementById('cp').checked, dest = document.getElementById('dest').checked, tt = pose === 'jab' ? t % (E.dur('jab') + 1) : t;
+  NOMES.forEach((n, i) => { tx.putImageData(new ImageData(E.quadro(ANGD[n], pose, tt, cp, dest), FW, FH), 0, 0); const x = cvs[i]; x.fillStyle = '#8a7a70'; x.fillRect(0, 0, FW * Z, FH * Z); x.drawImage(tmp, 0, 0, FW * Z, FH * Z); });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>

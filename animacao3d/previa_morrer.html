@@ -1,0 +1,13 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Morrer Mixamo</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:13px system-ui}#top{padding:8px 12px}canvas{image-rendering:pixelated;display:block}</style></head><body>
+<div id="top">Morrer (Mixamo, 17 quadros do 20 ao 148) — 8 direções.</div><canvas id="sheet"></canvas>
+<script src="three.min.js"></script><script src="boneco.js"></script><script src="mixamo.js"></script><script src="mixamo/dying.js"></script>
+<script>
+const A0 = 20, PASSO = 8, NF = 17, DIRS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'], ZOOM = 2;
+const sheet = document.getElementById('sheet'); sheet.width = NF * FW * ZOOM; sheet.height = DIRS.length * FH * ZOOM; const sx = sheet.getContext('2d');
+sx.fillStyle = '#2b2724'; sx.fillRect(0, 0, sheet.width, sheet.height); sx.imageSmoothingEnabled = false;
+const tmp = document.createElement('canvas'); tmp.width = FW; tmp.height = FH; const tx = tmp.getContext('2d');
+DIRS.forEach((d, r) => { camera(r * 45); for (let f = 0; f < NF; f++) { poseMixamo(MIXAMO_DYING, A0 + f * PASSO); tx.putImageData(new ImageData(pixelArt(), FW, FH), 0, 0); sx.drawImage(tmp, f * FW * ZOOM, r * FH * ZOOM, FW * ZOOM, FH * ZOOM); } });
+sx.fillStyle = '#ffffff99'; sx.font = '12px system-ui'; DIRS.forEach((d, r) => sx.fillText(d, 4, r * FH * ZOOM + 14));
+document.title = 'pronto';
+</script></body></html>

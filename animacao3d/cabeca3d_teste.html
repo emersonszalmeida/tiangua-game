@@ -1,0 +1,24 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cabeça 3D do dono</title>
+<style>body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui}#top{padding:10px 14px;line-height:1.8}h3{margin:10px 14px 2px;font-size:15px}.g{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px}.c{background:#2a2622;border:1px solid #4a423a;border-radius:6px;padding:4px;text-align:center;color:#aaa;font-size:11px}canvas{image-rendering:pixelated;display:block;background:#8a7a70}input[type=range]{width:220px;vertical-align:middle}</style></head><body>
+<div id="top"><b>Cabeça 3D feita dos seus 8 desenhos</b><br><small>O volume é esculpido para ter o contorno que você desenhou em cada uma das 8 direções, e a cor vem dos seus pixels. Nas 8 direções do desenho o resultado é idêntico ao seu: <b id="conf"></b>.</small><br>
+girar <input type="range" id="ya" min="-180" max="180" value="20"> <span id="yv"></span> &nbsp; inclinar (queixo p/ baixo) <input type="range" id="pi" min="-40" max="40" value="0"> <span id="pv"></span> &nbsp; de lado <input type="range" id="ro" min="-40" max="40" value="0"> <span id="rv"></span></div>
+<h3>Ao vivo</h3><div class="g"><div class="c"><canvas id="live"></canvas>3D</div></div>
+<h3>Em cima: seus desenhos · embaixo: a cabeça 3D (mesmas 8 direções)</h3><div class="g" id="g1"></div>
+<h3>Direções que você NÃO desenhou (a cada 22,5°)</h3><div class="g" id="g2"></div>
+<h3>Inclinada (pescoço virando, como na corrida e no jab)</h3><div class="g" id="g3"></div>
+<script src="cabecas_dados.js"></script><script src="cabeca3d.js"></script>
+<script>
+const R0 = 10, W = 30, H = 34, CX = 15, CY = R0 + 7, vox = C3.esculpe(CABECAS, R0, .5, 0);
+function tela(px, Z, rot) { const c = document.createElement('canvas'); c.width = W * Z; c.height = H * Z; const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W * Z, H * Z); return c; }
+function card(c, txt, id) { const d = document.createElement('div'); d.className = 'c'; d.appendChild(c); d.append(txt); document.getElementById(id).appendChild(d); }
+function desenho(n) { const h = CABECAS[n], px = new Uint8ClampedArray(W * H * 4), ox = Math.round(CX - h.w / 2), oy = CY - R0; h.linhas.forEach((l, r) => { for (let c = 0; c < h.w; c++) if (l[c] !== '.') { const k = ((r + oy) * W + c + ox) * 4, col = C3.COR[l[c]]; px.set([col[0], col[1], col[2], 255], k); } }); return px; }
+let dif = 0, tot = 0;
+for (const n of C3.NOMES) { const a = desenho(n), b = C3.desenha(CABECAS, vox, R0, C3.ANG[n], 0, 0, W, H, CX, CY); for (let i = 0; i < a.length; i += 4) { tot++; if (a[i + 3] !== b[i + 3] || (a[i + 3] && (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]))) dif++; } card(tela(a, 4), n, 'g1'); }
+for (const n of C3.NOMES) card(tela(C3.desenha(CABECAS, vox, R0, C3.ANG[n], 0, 0, W, H, CX, CY), 4), n + ' 3D', 'g1');
+document.getElementById('conf').textContent = dif + ' pixels diferentes em ' + tot;
+for (let a = -180; a < 180; a += 22.5) if (!C3.NOMES.some(n => C3.ANG[n] === a)) card(tela(C3.desenha(CABECAS, vox, R0, a, 0, 0, W, H, CX, CY), 4), a + '°', 'g2');
+for (const [a, p, r] of [[0, 25, 0], [0, -20, 0], [0, 0, 20], [45, 25, 0], [90, 25, 0], [90, -20, 0], [-135, 25, 0], [180, 25, 0], [45, 0, -20], [-90, 25, 15]]) card(tela(C3.desenha(CABECAS, vox, R0, a, p, r, W, H, CX, CY), 4), 'giro ' + a + '° · incl ' + p + '° · lado ' + r + '°', 'g3');
+const live = document.getElementById('live'); live.width = W * 10; live.height = H * 10;
+function ao() { const a = +ya.value, p = +pi.value, r = +ro.value; yv.textContent = a + '°'; pv.textContent = p + '°'; rv.textContent = r + '°'; const t = tela(C3.desenha(CABECAS, vox, R0, a, p, r, W, H, CX, CY), 10), x = live.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, live.width, live.height); x.drawImage(t, 0, 0); }
+for (const id of ['ya', 'pi', 'ro']) document.getElementById(id).oninput = ao; ao();
+</script></body></html>

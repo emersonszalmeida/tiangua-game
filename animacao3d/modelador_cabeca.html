@@ -1,0 +1,95 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Modelador da cabeça</title>
+<style>
+body{margin:0;background:#1d1a17;color:#ddd;font:14px system-ui;display:flex;gap:16px;padding:12px;flex-wrap:wrap;align-items:flex-start}
+h3{margin:0 0 6px;font-size:14px;color:#e0a550}
+button{background:#3a342d;color:#ddd;border:1px solid #5a5148;border-radius:5px;padding:6px 11px;margin:2px;cursor:pointer}button.on{background:#c98a2b;color:#111}button:hover{filter:brightness(1.2)}
+canvas{display:block;image-rendering:pixelated;border:2px solid #000;touch-action:none}
+.col{display:flex;flex-direction:column;gap:6px}
+#prev{display:grid;grid-template-columns:repeat(4,auto);gap:6px}
+.c{background:#2a2622;border:1px solid #4a423a;border-radius:6px;padding:4px;text-align:center;color:#aaa;font-size:12px}
+small{color:#999}
+</style></head><body>
+<div class="col" style="max-width:640px">
+  <div><b>Modelador da cabeça</b> &nbsp; vista: <span id="abas"></span></div>
+  <div id="uso" style="color:#e0a550"></div>
+  <div>ferramentas: <span id="ferr"></span> &nbsp; <label><input type="checkbox" id="sim" checked> simétrico</label></div>
+  <canvas id="cE"></canvas>
+  <div><button id="bdesf">Desfazer (Ctrl+Z)</button><button id="bbaixa">Baixar .json</button><button id="babre">Abrir .json</button><button id="breset">Voltar ao desenho original</button><button id="bsegue" style="display:none">Voltar a seguir a frente</button><button id="bdiag">Refazer esta vista a partir do 3D</button><input type="file" id="arq" accept=".json" hidden></div>
+  <div>Subir/descer a cabeça no corpo: <button id="dyc">▲</button><button id="dyb">▼</button> <span id="dyv"></span></div>
+  <small><b>Pintar</b>: clique ou arraste. <b>Apagar</b>: tira pixels. <b>Orelha</b>: pinta com a cor da orelha. <b>Mover linha</b>: arraste uma linha para o lado. O contorno marrom é automático (borda da cabeça). A prévia usa exatamente os pixels que você desenhou, nas vistas S, N, E, W, e as diagonais SE, SW, NE, NW pelas outras duas telas (a esquerda é a direita espelhada).</small>
+</div>
+<div class="col">
+  <div><b>Prévia no jogo</b> &nbsp; <button id="pp" class="on">Parado</button><button id="pa">Andando</button></div>
+  <div id="prev"></div>
+</div>
+<script src="three.min.js"></script><script src="modelador_cabeca_motor.js"></script><script src="modelador_cabeca_dados.js"></script>
+<script>
+const R = 24, C = 24, CS = 16, LS = 'modelo_cabeca_v3', REF = 12, ANCORA = 22;   // a linha ANCORA fica logo abaixo do queixo; a coluna REF é o centro
+const SKIN = [221, 184, 163], EAR = [193, 146, 118], OUT = [110, 78, 57], hexc = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+const VISTAS = [['F', 'Frente (S e N)'], ['P', 'Perfil (E e W)'], ['D1', 'Diagonal frente (SE e SW)'], ['D2', 'Diagonal costas (NE e NW)']];
+const USO = { F: 'Usada em S e N. O rosto olha para você.', P: 'Usada em E; em W ela aparece espelhada. O rosto fica à DIREITA.', D1: 'Usada em SE; em SW ela aparece espelhada. O rosto olha para a direita e para baixo.', D2: 'Usada em NE; em NW ela aparece espelhada. Você vê a nuca.' };
+let G = null, vista = 'F', tool = 'pintar', hist = [], ultimo = '', DY = 0, herda = { P: true, D1: true, D2: true };   // herda[v] = a vista v ainda SEGUE a frente; ao editar, ela se separa
+const gv = k => (k !== 'F' && herda[k]) ? G.F : G[k], separa = k => { if (k !== 'F' && herda[k]) { G[k] = G.F.map(r => r.slice()); herda[k] = false; } };
+const deStr = o => { const g = {}; for (const [k] of VISTAS) g[k] = o[k].map(s => s.split('')); herda = { ...{ P: true, D1: true, D2: true }, ...(o.herda || {}) }; return g; }, paraStr = () => { const o = { dy: DY, herda: { ...herda } }; for (const [k] of VISTAS) o[k] = G[k].map(r => r.join('')); return o; };
+// ----- cabeça 3D como ponto de partida das diagonais -----
+function daCabeca3D(ang) { const r = E.cabecaSozinha(ang), g = Array.from({ length: R }, () => Array(C).fill('.')), x0 = Math.round(r.ax) - REF, y0 = Math.round(r.ay) - ANCORA;
+  for (let rr = 0; rr < R; rr++) for (let cc = 0; cc < C; cc++) { const X = x0 + cc, Y = y0 + rr; if (X < 0 || Y < 0 || X >= E.FW || Y >= E.FH) continue; if (r.px[(Y * E.FW + X) * 4 + 3]) g[rr][cc] = 's'; } return g.map(r => r.join('')); }
+function padrao() { return { dy: 0, herda: { P: false, D1: false, D2: false }, F: CABECA_PADRAO.F, P: CABECA_PADRAO.P, D1: daCabeca3D(45), D2: daCabeca3D(135) }; }
+function novoComeco() { return { dy: 0, herda: { P: true, D1: true, D2: true }, F: CABECA_PADRAO.F, P: CABECA_PADRAO.F, D1: CABECA_PADRAO.F, D2: CABECA_PADRAO.F }; }
+function carrega() { try { const sv = JSON.parse(localStorage.getItem(LS) || 'null'); if (sv && sv.F && sv.D1 && sv.F.length === R) { DY = sv.dy || 0; return deStr(sv); } } catch (e) { } const p = novoComeco(); DY = 0; return deStr(p); }
+G = carrega(); ultimo = JSON.stringify(paraStr());
+function salva() { try { localStorage.setItem(LS, JSON.stringify(paraStr())); } catch (e) { } }
+function empilha() { const s = JSON.stringify(paraStr()); if (s === ultimo) return; hist.push(ultimo); if (hist.length > 200) hist.shift(); ultimo = s; salva(); }
+function desfaz() { if (!hist.length) return; const o = JSON.parse(hist.pop()); DY = o.dy || 0; G = deStr(o); ultimo = JSON.stringify(paraStr()); salva(); mostra(); }
+// ----- desenho da grade -----
+const cE = document.getElementById('cE'); cE.width = C * CS; cE.height = R * CS;
+function desenha() {
+  const x = cE.getContext('2d'), g = gv(vista); x.fillStyle = '#34302b'; x.fillRect(0, 0, C * CS, R * CS);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if ((r + c) % 2) { x.fillStyle = '#2d2925'; x.fillRect(c * CS, r * CS, CS, CS); }
+  const cheio = (r, c) => r >= 0 && c >= 0 && r < R && c < C && g[r][c] !== '.';
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const v = g[r][c]; if (v === '.') continue; const borda = !cheio(r - 1, c) || !cheio(r + 1, c) || !cheio(r, c - 1) || !cheio(r, c + 1); x.fillStyle = hexc(borda ? OUT : (v === 'e' ? EAR : SKIN)); x.fillRect(c * CS, r * CS, CS, CS); }
+  x.strokeStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i <= C; i++) { x.beginPath(); x.moveTo(i * CS + .5, 0); x.lineTo(i * CS + .5, R * CS); x.stroke(); } for (let i = 0; i <= R; i++) { x.beginPath(); x.moveTo(0, i * CS + .5); x.lineTo(C * CS, i * CS + .5); x.stroke(); }
+  x.strokeStyle = 'rgba(120,200,255,.6)'; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(REF * CS + .5, 0); x.lineTo(REF * CS + .5, R * CS); x.stroke();
+  x.strokeStyle = 'rgba(255,200,80,.7)'; x.beginPath(); x.moveTo(0, ANCORA * CS + .5); x.lineTo(C * CS, ANCORA * CS + .5); x.stroke(); x.setLineDash([]);
+  x.fillStyle = 'rgba(255,200,80,.8)'; x.font = '11px system-ui'; x.fillText('pescoço / ombros', 4, ANCORA * CS - 3);
+}
+// ----- edição -----
+const FERR = [['pintar', 'Pintar'], ['apagar', 'Apagar'], ['orelha', 'Orelha'], ['mover', 'Mover linha']];
+const fb = document.getElementById('ferr'); FERR.forEach(([t, n]) => { const b = document.createElement('button'); b.textContent = n; if (t === tool) b.className = 'on'; b.onclick = () => { tool = t; [...fb.children].forEach(y => y.className = y === b ? 'on' : ''); }; fb.appendChild(b); });
+const ab = document.getElementById('abas'); VISTAS.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; if (k === vista) b.className = 'on'; b.onclick = () => { vista = k; mostra(); }; ab.appendChild(b); });
+function mostra() { [...ab.children].forEach(b => b.className = b.dataset.k === vista ? 'on' : ''); document.getElementById('uso').textContent = USO[vista] + (vista !== 'F' ? (herda[vista] ? '  — ESTA VISTA AINDA SEGUE A FRENTE (se você mudar a frente, ela muda junto; se mexer nela, ela se separa).' : '  — Esta vista já é só sua; mexer nela não muda a frente.') : '  — As outras vistas que ainda não foram mexidas seguem esta.'); document.getElementById('bsegue').style.display = (vista !== 'F' && !herda[vista]) ? '' : 'none'; document.getElementById('dyv').textContent = DY + ' px'; desenha(); }
+const celula = e => { const r = cE.getBoundingClientRect(); return [Math.floor((e.clientY - r.top) / r.height * R), Math.floor((e.clientX - r.left) / r.width * C)]; };
+function poe(r, c, v) { if (r < 0 || c < 0 || r >= R || c >= C) return; separa(vista); G[vista][r][c] = v; if (document.getElementById('sim').checked) G[vista][r][C - 1 - c] = v; }
+let arr = null;
+cE.onpointerdown = e => { cE.setPointerCapture(e.pointerId); const [r, c] = celula(e); arr = { r, c, base: gv(vista)[r].slice() }; if (tool === 'pintar') poe(r, c, 's'); else if (tool === 'apagar') poe(r, c, '.'); else if (tool === 'orelha') poe(r, c, 'e'); desenha(); };
+cE.onpointermove = e => { if (!arr) return; const [r, c] = celula(e); if (tool === 'pintar') poe(r, c, 's'); else if (tool === 'apagar') poe(r, c, '.'); else if (tool === 'orelha') poe(r, c, 'e'); else if (tool === 'mover') { const dx = c - arr.c, nova = Array(C).fill('.'); arr.base.forEach((v, i) => { const j = i + dx; if (v !== '.' && j >= 0 && j < C) nova[j] = v; }); separa(vista); G[vista][arr.r] = nova; } desenha(); };
+cE.onpointerup = () => { if (arr) { empilha(); arr = null; } };
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfaz(); } });
+document.getElementById('dyc').onclick = () => { DY--; empilha0(); }; document.getElementById('dyb').onclick = () => { DY++; empilha0(); };
+function empilha0() { hist.push(ultimo); ultimo = JSON.stringify(paraStr()); salva(); mostra(); }
+// ----- prévia: corpo 3D sem cabeça + cabeça = os pixels desenhados -----
+const FW = E.FW, FH = E.FH, Z = 4, CX0 = 20, CY0 = 8, CWd = 48, CHt = 60;
+const tmp = document.createElement('canvas'); tmp.width = FW; tmp.height = FH; const tx = tmp.getContext('2d');
+const DIRS = [['S', 0], ['SE', 45], ['E', 90], ['NE', 135], ['N', 180], ['NW', -135], ['W', -90], ['SW', -45]], prev = document.getElementById('prev');
+const MAPA = { S: ['F', 0], N: ['F', 0], E: ['P', 0], W: ['P', 1], SE: ['D1', 0], SW: ['D1', 1], NE: ['D2', 0], NW: ['D2', 1] };
+const pc = DIRS.map(([n]) => { const d = document.createElement('div'); d.className = 'c'; const c = document.createElement('canvas'); c.width = CWd * Z; c.height = CHt * Z; d.appendChild(c); d.append(n); prev.appendChild(d); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; });
+let pose = 'parado'; for (const [id, p] of [['pp', 'parado'], ['pa', 'andar']]) document.getElementById(id).onclick = () => { pose = p; document.getElementById('pp').className = p === 'parado' ? 'on' : ''; document.getElementById('pa').className = p === 'andar' ? 'on' : ''; };
+function compoe(px, ax, ay, nome) {
+  const [k, flip] = MAPA[nome], g = gv(k), x0 = Math.round(ax) - REF, y0 = Math.round(ay) - ANCORA + DY, cheio = (r, c) => r >= 0 && c >= 0 && r < R && c < C && g[r][c] !== '.';
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const v = g[r][c]; if (v === '.') continue; const borda = !cheio(r - 1, c) || !cheio(r + 1, c) || !cheio(r, c - 1) || !cheio(r, c + 1), col = borda ? OUT : (v === 'e' ? EAR : SKIN), X = x0 + (flip ? C - 1 - c : c), Y = y0 + r; if (X < 0 || Y < 0 || X >= FW || Y >= FH) continue; px.set([col[0], col[1], col[2], 255], (Y * FW + X) * 4); }
+}
+function loop(ag) {
+  const t = ag / 1000;
+  DIRS.forEach(([n, a], i) => { const r = E.corpo(a, pose, t); compoe(r.px, r.ax, r.ay, n); tx.putImageData(new ImageData(r.px, FW, FH), 0, 0); const x = pc[i]; x.fillStyle = '#8a7a70'; x.fillRect(0, 0, CWd * Z, CHt * Z); x.drawImage(tmp, CX0, CY0, CWd, CHt, 0, 0, CWd * Z, CHt * Z); });
+  requestAnimationFrame(loop);
+}
+// ----- arquivos -----
+document.getElementById('bdesf').onclick = desfaz;
+document.getElementById('bsegue').onclick = () => { if (vista === 'F') return; hist.push(ultimo); herda[vista] = true; ultimo = JSON.stringify(paraStr()); salva(); mostra(); };
+document.getElementById('breset').onclick = () => { hist.push(ultimo); const p = padrao(); DY = 0; G = deStr(p); ultimo = JSON.stringify(paraStr()); salva(); mostra(); };
+document.getElementById('bdiag').onclick = () => { if (vista === 'F' || vista === 'P') { alert('Esta opção é só para as diagonais.'); return; } hist.push(ultimo); herda[vista] = false; G[vista] = daCabeca3D(vista === 'D1' ? 45 : 135).map(s => s.split('')); ultimo = JSON.stringify(paraStr()); salva(); mostra(); };
+document.getElementById('bbaixa').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(paraStr(), null, 1)], { type: 'application/json' })); a.download = 'modelo_cabeca.json'; a.click(); };
+document.getElementById('babre').onclick = () => document.getElementById('arq').click();
+document.getElementById('arq').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.F || !j.P || !j.D1 || !j.D2) throw 0; hist.push(ultimo); DY = j.dy || 0; G = deStr(j); ultimo = JSON.stringify(paraStr()); salva(); mostra(); } catch (er) { alert('Arquivo inválido'); } e.target.value = ''; };
+mostra(); requestAnimationFrame(loop);
+</script></body></html>
