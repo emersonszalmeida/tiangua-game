@@ -279,8 +279,8 @@ Removidos protótipos antigos (conceito de clãs/Tianguá e experimentos): index
 
 
 ## Onde paramos (2026-11-30, fim do dia) — LER AO CONTINUAR EM CASA
-- A casa oficial é o casa_layout.js (exportado pelo dono em 30/11 17:25; cópia intacta: casa_layout_oficial_2026-11-30.js). Campo : ao mudar, o navegador adota o arquivo e guarda o que tinha com o final _antes_<versao>.
-  Para tornar oficial uma nova exportação: copiar sobre casa_layout.js e pôr uma  nova.
+- A casa oficial é o casa_layout.js (exportado pelo dono em 30/11 17:25; cópia intacta: casa_layout_oficial_2026-11-30.js). O campo "versao" manda: ao mudar, o navegador adota o arquivo e guarda o que tinha com o final _antes_<versao>.
+  Para tornar oficial uma nova exportação: copiar sobre casa_layout.js e pôr uma "versao" nova.
 - Nesse arquivo o BANHEIRO ainda não está montado e a geladeira está dentro do cômodo pequeno (x10, y10-11); os móveis voltaram às posições antigas (o dono usou "Restaurar padrão" sem querer).
   Colocar as peças: F2 > clicar no nome na lista (aparecem ao lado do personagem).
 - Cuidado ao orientar: "Restaurar padrão" e "Casa original" apagam o arranjo do navegador; não mandar usar sem exportação antes.
