@@ -201,9 +201,13 @@ function ESCURECE_DENTRO(ctx, W, H, cor) {
   m.fill();
   const dentroP = p => p.a === 'x' ? DEN.has(p.n + ',' + p.c) : DEN.has(p.c + ',' + p.n);   // lado + da parede (a face que a câmera vê) é piso de dentro
   const doVert = ([vx, vy]) => paredes.filter(p => p.a === 'x' ? p.c === vy && (p.n === vx || p.n === vx - 1) : p.c === vx && (p.n === vy || p.n === vy - 1));
-  const ehDentro = sp => sp.dono.p ? dentroP(sp.dono.p) : doVert(sp.dono.v).some(dentroP);
+  const ehDentro = sp => sp.dono.p ? dentroP(sp.dono.p) : DEN.has(sp.dono.v[0] + ',' + sp.dono.v[1]);   // coluna: vale o piso NA FRENTE dela (a célula que começa no vértice), que é para onde dão as faces que a câmera vê
   const pinta = sp => m.drawImage(sp.im, sp.f0, 0, sp.w, sp.h, Math.round(W / 2 + (sp.x - hsx) * K), Math.round(H / 2 + (sp.y - hsy) * K), sp.w * K, sp.h * K);
-  for (const sp of [...(window.SPR_PAREDE || [])].sort((a, b) => a.d - b.d)) { m.globalCompositeOperation = ehDentro(sp) ? 'source-over' : 'destination-out'; pinta(sp); }
+  // o personagem entra na ordem de desenho: dentro de casa escurece junto com o cômodo; fora, o escurecimento de trás não passa por cima dele
+  const jogDentro = DEN.has(Math.floor(hx) + ',' + Math.floor(hy)), jog = typeof PERS !== 'undefined' && typeof P !== 'undefined' ? [{ d: hx + hy, jog: true }] : [];
+  for (const sp of [...(window.SPR_PAREDE || []), ...jog].sort((a, b) => a.d - b.d)) {
+    if (sp.jog) { m.save(); m.globalCompositeOperation = jogDentro ? 'source-over' : 'destination-out'; m.setTransform(K, 0, 0, K, Math.round(W / 2 - hsx * K), Math.round(H / 2 - hsy * K)); try { PERS.draw(m, P, hsx, hsy); } catch (e) { } m.restore(); continue; }
+    m.globalCompositeOperation = ehDentro(sp) ? 'source-over' : 'destination-out'; pinta(sp); }
   // PORTA ABERTA entre dentro e fora: a claridade de fora entra um pouco (dono, 2026-11-29: a divisa ficava marcada no vão). Em volta do meio do vão a máscara some aos poucos, na medida em que a porta está aberta
   m.globalCompositeOperation = 'destination-out';
   for (const p of paredes) { if (p.k !== 'door') continue; const a = p.a === 'x' ? DEN.has(p.n + ',' + p.c) : DEN.has(p.c + ',' + p.n), b = p.a === 'x' ? DEN.has(p.n + ',' + (p.c - 1)) : DEN.has((p.c - 1) + ',' + p.n); if (a === b) continue;
