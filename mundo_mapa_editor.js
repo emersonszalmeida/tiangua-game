@@ -204,6 +204,12 @@ function ESCURECE_DENTRO(ctx, W, H, cor) {
   const ehDentro = sp => sp.dono.p ? dentroP(sp.dono.p) : doVert(sp.dono.v).some(dentroP);
   const pinta = sp => m.drawImage(sp.im, sp.f0, 0, sp.w, sp.h, Math.round(W / 2 + (sp.x - hsx) * K), Math.round(H / 2 + (sp.y - hsy) * K), sp.w * K, sp.h * K);
   for (const sp of [...(window.SPR_PAREDE || [])].sort((a, b) => a.d - b.d)) { m.globalCompositeOperation = ehDentro(sp) ? 'source-over' : 'destination-out'; pinta(sp); }
+  // PORTA ABERTA entre dentro e fora: a claridade de fora entra um pouco (dono, 2026-11-29: a divisa ficava marcada no vão). Em volta do meio do vão a máscara some aos poucos, na medida em que a porta está aberta
+  m.globalCompositeOperation = 'destination-out';
+  for (const p of paredes) { if (p.k !== 'door') continue; const a = p.a === 'x' ? DEN.has(p.n + ',' + p.c) : DEN.has(p.c + ',' + p.n), b = p.a === 'x' ? DEN.has(p.n + ',' + (p.c - 1)) : DEN.has((p.c - 1) + ',' + p.n); if (a === b) continue;
+    const aberta = typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4; if (aberta <= 0) continue;
+    const [mx0, my0] = p.a === 'x' ? [p.n + .5, p.c] : [p.c, p.n + .5], mx = X(mx0, my0), my = Y(mx0, my0), r = 75 * K, g = m.createRadialGradient(mx, my, 0, mx, my, r);
+    g.addColorStop(0, 'rgba(0,0,0,' + (.85 * aberta) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = g; m.fillRect(mx - r, my - r, 2 * r, 2 * r); }
   m.globalCompositeOperation = 'source-in'; m.fillStyle = cor; m.fillRect(0, 0, W, H);   // a máscara vira a cor de escurecer
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(DENTRO_CV, 0, 0); ctx.restore(); }
 const LUZ_NO_PERS = .35;   // fração da luz da lâmpada que pinta o personagem (1 = toda, 0 = nenhuma)
