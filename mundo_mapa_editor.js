@@ -191,6 +191,11 @@ function ajustaMuro(m, d) {
 function foraDeCasa() { return window.DENTRO && window.DENTRO.size ? !window.DENTRO.has(Math.floor(hx) + ',' + Math.floor(hy)) : hx > 16.4; }
 // a luz de uma lâmpada só ilumina o cômodo em que ela está: chão e faces de dentro das paredes que a câmera enxerga (fundos e esquerda); a face de fora das paredes da frente e da direita é apagada do brilho
 let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null, DENTRO_CV = null;
+// cômodo iluminado por uma lâmpada: pisos ligados à célula dela sem atravessar parede/porta (e, com piso de dentro marcado no F2, só dentro dele)
+function salaDaLuz(L) { const c0x = Math.floor(L.x), c0y = Math.floor(L.y), sala = new Set(); if (!pisos.has(c0x + ',' + c0y)) return sala; const DEN = window.DENTRO && window.DENTRO.size ? window.DENTRO : null, m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n));
+  const passa = (cx, cy, dx, dy) => !(dx === 1 ? m.has('y|' + (cx + 1) + '|' + cy) : dx === -1 ? m.has('y|' + cx + '|' + cy) : dy === 1 ? m.has('x|' + (cy + 1) + '|' + cx) : m.has('x|' + cy + '|' + cx));
+  sala.add(c0x + ',' + c0y); const fila = [[c0x, c0y]]; while (fila.length) { const [cx, cy] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (cx + dx) + ',' + (cy + dy); if (passa(cx, cy, dx, dy) && pisos.has(k) && (!DEN || DEN.has(k)) && !sala.has(k)) { sala.add(k); fila.push([cx + dx, cy + dy]); } } }
+  return sala; }
 // escurece com 'cor' (multiplicar) só o que é DENTRO da casa: o piso marcado (window.DENTRO) e as peças de parede/coluna cuja face visível dá para esse piso
 // (lado + da parede dentro; colunas: se alguma parede delas dá para dentro). Montado na ordem de desenho: peça de fora desenhada por cima apaga.
 function ESCURECE_DENTRO(ctx, W, H, cor) {
@@ -267,10 +272,12 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   // Usa o mesmo gradiente da lâmpada (grad): no vão o brilho é igual ao de dentro, sem degrau; para fora ele some aos poucos (máscara radial a partir do vão)
   // e abre para os lados em várias camadas (borda suave). Porta fechada não deixa passar; abrindo, a luz cresce junto com a animação.
   const VAO0 = .3, VAO1 = .7, FUNDO = 1.8;   // vão da porta (fração da parede) e quanto a luz avança para fora (tiles)
+  const outras = (typeof LUZES !== 'undefined' ? LUZES : []).filter(Q => Q !== L).map(salaDaLuz), temOutraLuz = k => outras.some(sl => sl.has(k));   // a luz que sai desta sala não se soma onde outra lâmpada já ilumina (ex.: porta do quarto para a oficina)
   const portas = paredes.filter(p => p.k === 'door' && mais(p) !== menos(p));
   for (const p of portas) {
     const aberta = typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4; if (aberta <= 0) continue;   // quadro 1 = fechada ... 5 = aberta
     const sai = mais(p) ? -1 : 1, P = (t, d) => p.a === 'x' ? [p.n + t, p.c + sai * d] : [p.c + sai * d, p.n + t];
+    { const fc = p.a === 'x' ? p.n + ',' + (sai > 0 ? p.c : p.c - 1) : (sai > 0 ? p.c : p.c - 1) + ',' + p.n; if (temOutraLuz(fc)) continue; }   // célula do outro lado da porta
     if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
     const o2 = LUZ_CV2.getContext('2d'); o2.globalCompositeOperation = 'source-over'; o2.clearRect(0, 0, W, H); o2.fillStyle = grad;
     // LUZ RETA (pedido do dono, 2026-11-29, depois de testar o leque): uma faixa reta que sai do vão para fora, as bordas paralelas saindo do pé de cada batente; só some aos poucos com a distância
@@ -294,7 +301,7 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   { const SAI = 1.1; if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
     const o2 = LUZ_CV2.getContext('2d'); o2.setTransform(1, 0, 0, 1, 0, 0); o2.globalCompositeOperation = 'source-over'; o2.globalAlpha = 1; o2.clearRect(0, 0, W, H); let algum = false;
     for (const k of sala) { const [cx, cy] = k.split(',').map(Number);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (sala.has((cx + dx) + ',' + (cy + dy)) || !passa(cx, cy, dx, dy)) continue;   // vizinho fora da sala e sem parede no meio
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (sala.has((cx + dx) + ',' + (cy + dy)) || !passa(cx, cy, dx, dy) || temOutraLuz((cx + dx) + ',' + (cy + dy))) continue;   // vizinho fora da sala e sem parede no meio
         const e0 = dx === 1 ? [cx + 1, cy] : dx === -1 ? [cx, cy] : dy === 1 ? [cx, cy + 1] : [cx, cy], e1 = dx ? [e0[0], e0[1] + 1] : [e0[0] + 1, e0[1]], f0 = [e0[0] + dx * SAI, e0[1] + dy * SAI], f1 = [e1[0] + dx * SAI, e1[1] + dy * SAI];
         const lg = o2.createLinearGradient(X(...e0), Y(...e0), X(...f0), Y(...f0)); lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
         o2.save(); o2.beginPath(); for (const q of [e0, e1, f1, f0]) o2.lineTo(X(...q), Y(...q)); o2.closePath(); o2.clip(); o2.fillStyle = grad; o2.fillRect(x, y, s, s); o2.globalCompositeOperation = 'destination-in'; o2.fillStyle = lg; o2.fillRect(0, 0, W, H); o2.restore(); algum = true; } }
