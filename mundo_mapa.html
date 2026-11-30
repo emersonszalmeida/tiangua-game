@@ -898,7 +898,7 @@ function montaMoveis() {
   liga(aviso1, 5.6, 10.7, 1.4, 'Ler o aviso na parede', () => dlgSeq([['', 'AVISO DE COBRANÇA. Oficina e quarto dos fundos: 3 meses em atraso. Total devido: R$ 480. Prazo: sexta-feira.'], ['', 'O nome do Tadeu está no papel. O valor está sublinhado em vermelho, duas vezes.'], ['', 'O proprietário nunca consertou a goteira, mas cobra o aluguel inteiro. Se a sua parte não vier, a conta cai toda nas costas do Tadeu.']], () => { J.f.aviso = 1; desenhaHud(true); }));
   const balde = movel({ x: 7.35, y: 11.0, w: .4, d: .4, partes: [{ w: .4, d: .4, h: 16, cores: COR.balde, det: (g, pr, o) => { ret(g, '#2a3b4a', ...pr(.08, .08, o.zt), 18, 8); ret(g, '#6fa3c4', ...pr(.12, .2, o.zt), 6, 1); } }] });
   liga(balde, 7.55, 11.2, 1.3, 'Olhar o balde', texto('O balde já está quase cheio. A goteira começou no mês passado e o dono do imóvel nunca apareceu.'));
-  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 230, pisca: true });
+  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 380, pisca: true });   // quarto: r 380 enche o cômodo todo por igual (dono, 2026-11-29; antes 230 = mancha só perto da lâmpada)
   LUZES.push({ x: 12.5, y: 12.0, z: 90, r: 480 });   // oficina (maior que o quarto: r 480 cobre a oficina toda) (dono, 2026-11-29): a mesma luz do quarto, sem piscar; posição já no mapa grande (no editor F2 é a "Luz 2", dá para mover)
   // oficina
   const gel = movel({ x: 8.3, y: 10.15, w: .8, d: .8, partes: [{ w: .8, d: .8, h: 66, cores: COR.branco, det: (g, pr, o) => { lin(g, '#6b6e68', pr(.8, .65, o.zt - 8), pr(.8, .65, o.zt - 22)); lin(g, '#6b6e68', pr(.65, .8, o.zt - 8), pr(.65, .8, o.zt - 22)); } }] });

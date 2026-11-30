@@ -66,7 +66,7 @@ troca("ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); }", "LUZ_P
 troca('(hx > 16.4 ? 1 : .55)', '(foraDeCasa() ? 1 : .55)');
 // ATENÇÃO (2026-11-29): no mundo_mapa.html o ambiente() foi reescrito à mão (luz por lugar: ESCURECE_DENTRO); ao regerar, refazer essa parte
 // luz da oficina (dono, 2026-11-29): a mesma do quarto, sem piscar; posição já no mapa grande (no editor F2 é a "Luz 2", dá para mover)
-const LUZ_Q = '  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 230, pisca: true });'; troca(LUZ_Q, LUZ_Q + '\n  LUZES.push({ x: 12.5, y: 12.0, z: 90, r: 480 });   // oficina (maior que o quarto: r 480 cobre a oficina toda): a mesma luz do quarto, sem piscar (Luz 2 no editor F2)');
+const LUZ_Q = '  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 230, pisca: true });'; troca(LUZ_Q, LUZ_Q.replace('r: 230', 'r: 380') + '\n  LUZES.push({ x: 12.5, y: 12.0, z: 90, r: 480 });   // oficina (maior que o quarto: r 480 cobre a oficina toda): a mesma luz do quarto, sem piscar (Luz 2 no editor F2)');
 troca("  const Hh = w => w.p.k === 'door'", "  window.ALT_PAREDE = new Map(inf.map(w => [w.p.a + '|' + w.p.c + '|' + w.p.n, w.p.k === 'low' ? 12 : w.corta ? 27 : 93]));   // altura de cada parede neste quadro (o brilho da luz usa)\n  const Hh = w => w.p.k === 'door'");
 troca('function geraCena01() {', `var TAD = { x: 15.35, y: 14.45 };
 function geraCena01() {
