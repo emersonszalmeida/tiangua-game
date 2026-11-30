@@ -154,7 +154,7 @@ const CARROT = (function () {
     const am = c.am, amigo = (am.est === 'fora' || am.est === 'indo') && am.existe ? [{ d: am.x + am.y, f: () => PERS.draw(ctx, am.P, (am.x - am.y) * 64 + M * 64, (am.x + am.y) * 32) }] : [];
     return [...amigo, { d: c.x + c.y, f: () => {
       const dentro = c.estado === 'dentro' && c.sx !== undefined, sx = dentro ? c.sx : Math.round((c.x - c.y) * 64 + M * 64), sy = dentro ? c.sy : Math.round((c.x + c.y) * 32), [cw, ch] = meta.cell;
-      ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill();
+      if (typeof sombraCarro === 'function') sombraCarro(ctx, sx, sy, c.dir, PPM); else { ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill(); }
       ctx.save(); ctx.imageSmoothingEnabled = false; const lin = Math.round(d * meta.dirs.length / 16) * ch;
       if (esp) { ctx.translate(sx, sy); ctx.scale(-1, 1); ctx.drawImage(im, q * cw, lin, cw, ch, -Math.round(meta.anchor[0]), -Math.round(meta.anchor[1]), cw, ch); }
       else ctx.drawImage(im, q * cw, lin, cw, ch, sx - Math.round(meta.anchor[0]), sy - Math.round(meta.anchor[1]), cw, ch); ctx.restore();
