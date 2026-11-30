@@ -12,6 +12,13 @@
 - Sem esse arquivo, `mundo_mapa.html` e `mundo.html` usam sozinhos o personagem ANTIGO (`sprites7.js`/`idles.js`/`personagem.js` + `personagem_reserva.js`), sem soco/dano/morte: o resto do jogo funciona igual. Com o arquivo presente, nada muda.
 - Pendente: no computador do trabalho, commitar e enviar `animacao3d/sprites_manifest.js` (ou a pasta toda).
 
+## ▶ DEPOIS DA LUZ DO QUARTO (2026-11-29, à noite)
+- **Lâmpadas:** quarto r 380 (pisca), oficina r 480 em (12,5; 12,0) sem piscar (Luz 2 no F2). A luz de cada lâmpada fica só no piso marcado como dentro (F2); nas beiradas sem parede (portão) sai um pouco e some; luz que sai por porta/beirada não se soma onde outra lâmpada já ilumina.
+- **Personagem** recebe só 35% da luz das lâmpadas (`LUZ_NO_PERS`); os NPCs ainda recebem a luz cheia.
+- **Luz do dia por lugar** (`ESCURECE_DENTRO` em `mundo_mapa_editor.js`, chamada no `ambiente()` do `mundo_mapa.html`): a rua sempre com a luz do dia, o piso de dentro (F2) sempre a 55%; porta aberta deixa a claridade entrar. ATENÇÃO: o `ambiente()` do `mundo_mapa.html` foi reescrito à mão; o `faz_mundo_mapa.mjs` NÃO refaz isso.
+- **Carros:** sombra = pegada do carro girada (`sombraCarro` em `mundo_mapa_carros.js`); ao descer do carro, se a porta der em parede, o personagem vai para o ponto livre mais perto do mesmo lado (`desprende` em `carro_mapa.js`).
+- Pendente: `animacao3d/sprites_manifest.js` (computador do trabalho); talvez reduzir a luz nos NPCs; talvez apagar de dia a luz da lâmpada que sai pela porta.
+
 ## ▶ LUZ DO QUARTO — onde parou (2026-11-29)
 - Tudo em `LUZ_PINTA` (`mundo_mapa_editor.js`), chamada pelo `mundo_mapa.html` para cada lâmpada (passa a força a0 da luz).
 - **Molde pelos pixels:** a cada quadro o `itensCasa` grava em `window.SPR_PAREDE` cada peça de parede/coluna desenhada (imagem, posição, profundidade d e a parede/vértice dono). A luz do cômodo = piso da sala + FACE das peças de dentro (sem o contorno escuro do topo), montado na ordem de desenho; as peças de fora apagam a luz nos pixels delas (porta aberta: o vão transparente da imagem deixa passar).
