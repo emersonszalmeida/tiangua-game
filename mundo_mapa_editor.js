@@ -235,9 +235,10 @@ function partePeca(im, cache, escuro) { let c = cache.get(im); if (c) return c; 
   cache.set(im, c); return c; }
 function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   const c0x = Math.floor(L.x), c0y = Math.floor(L.y); if (!pisos.has(c0x + ',' + c0y)) return;
+  const DEN_L = window.DENTRO && window.DENTRO.size ? window.DENTRO : null;   // com piso de dentro marcado (F2), a luz da lâmpada não passa dele (ex.: portão aberto da oficina não leva a luz para o pátio)
   const m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila = [[c0x, c0y]];
   const passa = (cx, cy, dx, dy) => !(dx === 1 ? m.has('y|' + (cx + 1) + '|' + cy) : dx === -1 ? m.has('y|' + cx + '|' + cy) : dy === 1 ? m.has('x|' + (cy + 1) + '|' + cx) : m.has('x|' + cy + '|' + cx));
-  while (fila.length) { const [cx, cy] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (cx + dx) + ',' + (cy + dy); if (passa(cx, cy, dx, dy) && pisos.has(k) && !sala.has(k)) { sala.add(k); fila.push([cx + dx, cy + dy]); } } }
+  while (fila.length) { const [cx, cy] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (cx + dx) + ',' + (cy + dy); if (passa(cx, cy, dx, dy) && pisos.has(k) && (!DEN_L || DEN_L.has(k)) && !sala.has(k)) { sala.add(k); fila.push([cx + dx, cy + dy]); } } }
   if (!LUZ_CV) LUZ_CV = document.createElement('canvas'); if (LUZ_CV.width !== W || LUZ_CV.height !== H) { LUZ_CV.width = W; LUZ_CV.height = H; }
   const o = LUZ_CV.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H);
   const X = (px, py) => W / 2 + (sxm(px, py) - hsx) * K, Y = (px, py) => H / 2 + (sym(px, py) - hsy) * K;
@@ -249,7 +250,7 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   //   (a porta aberta tem o vão transparente na própria imagem: a luz passa só por ele).  Coluna: de fora se encosta numa parede de fora; de dentro se encosta numa de dentro.
   const sprs = window.SPR_PAREDE || null, deFora = p => menos(p) && !mais(p);
   const paredesDoVert = ([vx, vy]) => paredes.filter(p => p.a === 'x' ? p.c === vy && (p.n === vx || p.n === vx - 1) : p.c === vx && (p.n === vy || p.n === vy - 1));
-  const lado = sp => { if (sp.dono.p) return deFora(sp.dono.p) ? 'fora' : mais(sp.dono.p) ? 'dentro' : null; const ps = paredesDoVert(sp.dono.v); return ps.some(deFora) ? 'fora' : ps.some(mais) ? 'dentro' : null; };
+  const lado = sp => { if (sp.dono.p) return deFora(sp.dono.p) ? 'fora' : mais(sp.dono.p) ? 'dentro' : null; const [vx, vy] = sp.dono.v; return sala.has(vx + ',' + vy) ? 'dentro' : paredesDoVert(sp.dono.v).some(p => mais(p) || menos(p)) ? 'fora' : null; };   // coluna: vale o piso NA FRENTE dela (a célula que começa no vértice), para onde dão as faces que a câmera vê
   const pintaSpr = (g, sp) => g.drawImage(sp.im, sp.f0, 0, sp.w, sp.h, Math.round(W / 2 + (sp.x - hsx) * K), Math.round(H / 2 + (sp.y - hsy) * K), sp.w * K, sp.h * K);
   if (!LUZ_CV3) LUZ_CV3 = document.createElement('canvas'); if (LUZ_CV3.width !== W || LUZ_CV3.height !== H) { LUZ_CV3.width = W; LUZ_CV3.height = H; }
   const mk = LUZ_CV3.getContext('2d'); mk.globalCompositeOperation = 'source-over'; mk.clearRect(0, 0, W, H); mk.imageSmoothingEnabled = false; mk.fillStyle = '#fff'; mk.beginPath();
@@ -289,6 +290,15 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
     if (sprs) { o2.globalCompositeOperation = 'destination-out'; for (const q of sprs) pintaSpr(o2, q); }   // a faixa é chão: qualquer parede ou pilar desenhado por cima dela a esconde (ex.: porta do fundo aberta, faixa no chão da oficina atrás de outra parede)
     o.drawImage(LUZ_CV2, 0, 0);
   }
+  // BEIRADA ABERTA (sem parede, ex.: portão da oficina): a luz da sala continua um pouco para fora e some aos poucos (dono, 2026-11-29), em vez de acabar numa linha reta
+  { const SAI = 1.1; if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
+    const o2 = LUZ_CV2.getContext('2d'); o2.setTransform(1, 0, 0, 1, 0, 0); o2.globalCompositeOperation = 'source-over'; o2.globalAlpha = 1; o2.clearRect(0, 0, W, H); let algum = false;
+    for (const k of sala) { const [cx, cy] = k.split(',').map(Number);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (sala.has((cx + dx) + ',' + (cy + dy)) || !passa(cx, cy, dx, dy)) continue;   // vizinho fora da sala e sem parede no meio
+        const e0 = dx === 1 ? [cx + 1, cy] : dx === -1 ? [cx, cy] : dy === 1 ? [cx, cy + 1] : [cx, cy], e1 = dx ? [e0[0], e0[1] + 1] : [e0[0] + 1, e0[1]], f0 = [e0[0] + dx * SAI, e0[1] + dy * SAI], f1 = [e1[0] + dx * SAI, e1[1] + dy * SAI];
+        const lg = o2.createLinearGradient(X(...e0), Y(...e0), X(...f0), Y(...f0)); lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+        o2.save(); o2.beginPath(); for (const q of [e0, e1, f1, f0]) o2.lineTo(X(...q), Y(...q)); o2.closePath(); o2.clip(); o2.fillStyle = grad; o2.fillRect(x, y, s, s); o2.globalCompositeOperation = 'destination-in'; o2.fillStyle = lg; o2.fillRect(0, 0, W, H); o2.restore(); algum = true; } }
+    if (algum) { if (sprs) { o2.globalCompositeOperation = 'destination-out'; for (const q of sprs) pintaSpr(o2, q); } o.globalCompositeOperation = 'source-over'; o.drawImage(LUZ_CV2, 0, 0); } }
   o.globalCompositeOperation = 'destination-out'; o.fillStyle = '#000'; o.beginPath();
   // faces de fora das paredes da frente/direita da sala: cobrem o chão que está atrás delas (na porta, só os dois batentes: o vão fica aberto para a luz que vaza)
   const abertura = p => typeof PORTA_ANIM === 'undefined' ? 1 : ((PORTA_ANIM[p.a + p.c + '|' + p.n] || { f: 1 }).f - 1) / 4;
