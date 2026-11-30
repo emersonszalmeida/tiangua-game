@@ -63,7 +63,10 @@ corta('  for (const L of LUZES) out.push({ d: L.x + L.y + .3', '  if (window.EDI
 troca('out.push({ d: dMovel(m), f: () => desenhaMovel(m) })', 'out.push({ d: ajustaMuro(m, dMovel(m)), f: () => desenhaMovel(m) })');
 troca('out.push({ d: m.dd !== undefined ? m.dd : m.x + m.y + m.w, f: () => m.desenha(now) })', 'out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), f: () => m.desenha(now) })');
 troca("ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); }", "LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, .3 * f * (1 - dia * .7)); }");
-troca('(hx > 16.4 ? 1 : .55)', '(foraDeCasa() ? 1 : .55)');   // ATENÇÃO (2026-11-29): no mundo_mapa.html o ambiente() foi reescrito à mão (luz por lugar: ESCURECE_DENTRO); ao regerar, refazer essa parte
+troca('(hx > 16.4 ? 1 : .55)', '(foraDeCasa() ? 1 : .55)');
+// ATENÇÃO (2026-11-29): no mundo_mapa.html o ambiente() foi reescrito à mão (luz por lugar: ESCURECE_DENTRO); ao regerar, refazer essa parte
+// luz da oficina (dono, 2026-11-29): a mesma do quarto, sem piscar; posição já no mapa grande (no editor F2 é a "Luz 2", dá para mover)
+const LUZ_Q = '  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 230, pisca: true });'; troca(LUZ_Q, LUZ_Q + '\n  LUZES.push({ x: 12.4, y: 11.6, z: 90, r: 230 });   // oficina: a mesma luz do quarto, sem piscar (Luz 2 no editor F2)');
 troca("  const Hh = w => w.p.k === 'door'", "  window.ALT_PAREDE = new Map(inf.map(w => [w.p.a + '|' + w.p.c + '|' + w.p.n, w.p.k === 'low' ? 12 : w.corta ? 27 : 93]));   // altura de cada parede neste quadro (o brilho da luz usa)\n  const Hh = w => w.p.k === 'door'");
 troca('function geraCena01() {', `var TAD = { x: 15.35, y: 14.45 };
 function geraCena01() {
