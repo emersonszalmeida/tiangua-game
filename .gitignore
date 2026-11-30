@@ -38,3 +38,12 @@ pintura/_*
 carros/*.txt
 carros/*.png
 mundo_base.html
+
+# arte da cama (imagem do dono e o que sai dela)
+!arte_casa/cama/*.png
+!arte_casa/guarda_roupa/*.png
+!arte_casa/bancada/*.png
+!arte_casa/geladeira/*.png
+!arte_casa/caixas/*.png
+!arte_casa/banheiro/*.png
+!arte_casa/telhado/*.png

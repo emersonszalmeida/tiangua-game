@@ -2,8 +2,10 @@
 // O motor devolve cada quadro como pixels 2D; sprites_gera.html monta as folhas de sprites.
 import fs from 'node:fs';
 const L = a => fs.readFileSync(a, 'utf8').replace(/\r\n/g, '\n');
+const DEITAR = process.argv[2] === 'deitar';   // variante só com a animação de deitar na cama (usada por faz_deitar.mjs)
 const CARRO = process.argv[2] === 'carro';   // variante para o carro: quadro maior (320x224), câmera com proporção do quadro, clipes de entrar/sair e deslocamento do personagem junto do carro
 let bruto = ['animacao3d/boneco_orig.js', 'animacao3d/mixamo.js', 'animacao3d/mixamo/jab_cross.js', 'animacao3d/mixamo/dying.js', 'animacao3d/mixamo/luta.js', 'animacao3d/mixamo/andar.js', 'animacao3d/mixamo/correr.js', 'animacao3d/mixamo/idle.js', 'animacao3d/mixamo/dano.js'].map(L).join('\n');
+if (DEITAR) bruto = bruto + '\n' + L('animacao3d/mixamo/deitar.js');
 if (CARRO) {
   bruto = bruto + '\n' + L('animacao3d/mixamo/entrar.js') + '\n' + L('animacao3d/mixamo/sair.js');
   const a1 = 'const FW = Math.ceil(ALTURA_PX * 1.3 / 8) * 8, FH = FW;', a2 = 'new T.OrthographicCamera(-viewH / 2, viewH / 2, viewH / 2, -viewH / 2, .1, 20)';
@@ -15,7 +17,7 @@ function resetaOssos(){ for (const s of [-1,1]) for (const n of ['ombro','cotove
 function pousa(){ quadril.position.y = H0; raiz.updateMatrixWorld(true); quadril.position.y = H0 - new THREE.Box3().setFromObject(raiz).min.y; raiz.updateMatrixWorld(true); }
 { const d = 6, EL = Math.atan(.5); cam.position.set(0, .88 + Math.sin(EL) * d, Math.cos(EL) * d); cam.lookAt(0, .88, 0); cam.updateMatrixWorld(true); }
 const o = new THREE.Vector3(0,0,0).project(cam);
-const CL = { entrar: typeof MIXAMO_ENTRAR !== 'undefined' ? [MIXAMO_ENTRAR, 'uma'] : undefined, sair: typeof MIXAMO_SAIR !== 'undefined' ? [MIXAMO_SAIR, 'uma'] : undefined, andar: [MIXAMO_ANDAR, 'loop'], correr: [MIXAMO_CORRER, 'loop'], luta: [MIXAMO_LUTA, 'loop'], jab: [MIXAMO_JAB_CROSS, 'loop'], morrer: [MIXAMO_DYING, 'uma'], respira: [MIXAMO_IDLE, 'loop'], dano: [MIXAMO_DANO, 'uma'] };
+const CL = { deitar: typeof MIXAMO_DEITAR !== 'undefined' ? [MIXAMO_DEITAR, 'uma'] : undefined, entrar: typeof MIXAMO_ENTRAR !== 'undefined' ? [MIXAMO_ENTRAR, 'uma'] : undefined, sair: typeof MIXAMO_SAIR !== 'undefined' ? [MIXAMO_SAIR, 'uma'] : undefined, andar: [MIXAMO_ANDAR, 'loop'], correr: [MIXAMO_CORRER, 'loop'], luta: [MIXAMO_LUTA, 'loop'], jab: [MIXAMO_JAB_CROSS, 'loop'], morrer: [MIXAMO_DYING, 'uma'], respira: [MIXAMO_IDLE, 'loop'], dano: [MIXAMO_DANO, 'uma'] };
 const cabecaPartes = partes.filter(q => q.nome === 'Crânio' || q.nome === 'Orelha'), vv = new THREE.Vector3();
 const splats = [], malhas = partes.map(p => p.mesh), branco = new THREE.MeshBasicMaterial({ color: 0xffffff }), ponto3d = new THREE.BoxGeometry(.034, .034, .034), rc = new THREE.Raycaster();
 // "respira": usa só o MOVIMENTO do Idle do Mixamo (rotação de cada osso em relação ao 1º quadro) em cima da pose reta de sempre, sem herdar a postura torta do clipe
@@ -50,7 +52,29 @@ function posCarro(ang, p, t) {
   const u = ent ? Math.max(0, Math.min(1, (dz - CFG.portaIni) / ((hf[2] - h0[2]) - CFG.portaIni))) : Math.max(0, Math.min(1, 1 - dx / CFG.sairPorta));
   raiz.position.y = CFG.piso * u;
 }
-function pose(ang, p, t){ resetaOssos(); quadril.position.y = H0;
+// DEITAR na cama (Mixamo "Lying Down"): u = 0..1. Começa em pé ao lado da cama, de costas para ela; senta na beirada; vira 90° subindo as pernas; deita de costas com a cabeça para a cabeceira.
+// A direção (ang) é a final: para onde ficam os PÉS. A origem é o ponto do chão de onde o quadril começa a deslizar para a cabeceira.
+//   ini/fim: trecho usado do clipe (quadros); emPe: fração do tempo para sentar; gira0/gira1: quadros em que vira; lado: quanto senta para o lado da beirada (m);
+//   frente: em pé fica mais à frente (m); alto: quanto o corpo deitado sobe para ficar em cima do colchão (m)
+const DEIT = { ini: 26, fim: 135, emPe: .26, gira0: 32, gira1: 70, lado: .74, frente: .24, alto: .04 };
+const suaveD = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const ossosD = () => [quadril, tronco, pescoco, ...[-1, 1].flatMap(s => ['ombro', 'cotovelo', 'quad', 'joelho', 'tornozelo'].map(n => lados[s][n]))];
+const roda = (a, x, z) => { const r = a * Math.PI / 180; return [x * Math.cos(r) + z * Math.sin(r), -x * Math.sin(r) + z * Math.cos(r)]; };
+const ladoD = ang => ang >= 0 ? -90 : 90;   // de que lado da cama senta (o da frente): depende de para onde a cama aponta
+function centroDeitar(ang) { const a = roda(ang, 0, -.3), b = roda(ang + ladoD(ang), 0, DEIT.lado * .55); return [a[0] + b[0], a[1] + b[1] + .25]; }   // centro do movimento: tirado da posição para o corpo caber no quadro
+function sentado(f) { const [c] = CL.deitar; poseMixamo(c, DEIT.ini); const yRef = quadril.position.y; if (f !== DEIT.ini) poseMixamo(c, f); quadril.position.y = yRef + (c.frames[Math.floor(f)].quadril[1] - c.frames[DEIT.ini].quadril[1]); for (const s of [-1, 1]) lados[s].ombro.position.x = s * .265; ajustaBracos(); }
+function poseDeitar(ang, u) {
+  const [c] = CL.deitar, ld = ladoD(ang), dentro = roda(ang + ld, 0, DEIT.lado), C = centroDeitar(ang); raiz.position.set(0, 0, 0); raiz.rotation.y = 0;
+  if (u < DEIT.emPe) { const k = suaveD(u / DEIT.emPe);
+    resetaOssos(); quadril.position.y = H0; pose(0, 'respira', 0); raiz.rotation.y = 0; const A = ossosD().map(o => o.quaternion.clone()), ya = quadril.position.y, xa = [-1, 1].map(s => lados[s].ombro.position.x);
+    resetaOssos(); sentado(DEIT.ini); ossosD().forEach((o, i) => o.quaternion.slerpQuaternions(A[i], o.quaternion.clone(), k)); quadril.position.y = ya + (quadril.position.y - ya) * k; [-1, 1].forEach((s, i) => lados[s].ombro.position.x = xa[i] + (lados[s].ombro.position.x - xa[i]) * k);
+    const fr = roda(ang + ld, 0, DEIT.frente * (1 - k)); raiz.rotation.y = (ang + ld) * Math.PI / 180; raiz.position.set(dentro[0] + fr[0] - C[0], 0, dentro[1] + fr[1] - C[1]); }
+  else { const w = (u - DEIT.emPe) / (1 - DEIT.emPe), f = Math.round(DEIT.ini + (DEIT.fim - DEIT.ini) * w); resetaOssos(); sentado(f);
+    const v = suaveD((f - DEIT.gira0) / (DEIT.gira1 - DEIT.gira0)), h0 = c.frames[DEIT.ini].quadril, h = c.frames[f].quadril, desl = roda(ang, h[0] - h0[0], h[2] - h0[2]);
+    raiz.rotation.y = (ang + ld * (1 - v)) * Math.PI / 180; raiz.position.set(desl[0] + dentro[0] * (1 - v) - C[0], DEIT.alto * v, desl[1] + dentro[1] * (1 - v) - C[1]); }
+  raiz.updateMatrixWorld(true);
+}
+function pose(ang, p, t){ if (p === 'deitar') return poseDeitar(ang, t); resetaOssos(); raiz.position.set(0, 0, 0); quadril.position.y = H0;
   if (p === 'parado') { quadril.position.y = H0 + .004 * Math.sin(t * 2); }
   else if (p === 'respira') poseRespira(CL[p][0], t * CL[p][0].fps);
   else { const [c, m] = CL[p], n = c.frames.length; let f = t * c.fps; f = m === 'loop' ? f % n : Math.min(n - 1, f); poseMixamo(c, f); }
@@ -84,7 +108,7 @@ function aplicaEdicao(ang, ed){
     rc.setFromCamera(ndc(x, y), cam); const P = rc.ray.at(apaga ? t - .03 : t, new THREE.Vector3()), osso = a.h.object.parent, loc = osso.worldToLocal(P.clone());
     const m = new THREE.Mesh(ponto3d, new THREE.MeshBasicMaterial({ color: apaga ? new THREE.Color(1, 0, 254 / 255) : new THREE.Color(ed[i] / 255, ed[i + 1] / 255, ed[i + 2] / 255) })); m.position.copy(loc); osso.add(m); splats.push({ mesh: m, ang, cab: sobCabeca(osso) }); n++; }
   return n; }
-window.E = { raiz: raizCarro, CFG, base: bodyBase, FW, FH, mpp: 1 / PPM, PIX: (o.x+1)/2*FW, PIY: (1-o.y)/2*FH, quadro, aplicaEdicao, n: () => splats.length, dur(p){ if (p === 'parado') return 1; const [c] = CL[p]; return c.frames.length / c.fps; }, nFrames(p){ return p === 'parado' ? 1 : CL[p][0].frames.length; }, fps: 30, tipo(p){ return p === 'parado' ? 'loop' : CL[p][1]; } };
+window.E = { malhas(ang, p, t) { pose(ang, p, t); raiz.updateMatrixWorld(true); return partes.map(q => q.mesh); }, centro(ang) { const C = centroDeitar(ang); return [C[0] * PPM, C[1] * Math.sin(Math.atan(.5)) * PPM]; }, DEIT, raiz: raizCarro, CFG, base: bodyBase, FW, FH, mpp: 1 / PPM, PIX: (o.x+1)/2*FW, PIY: (1-o.y)/2*FH, quadro, aplicaEdicao, n: () => splats.length, dur(p){ if (p === 'parado') return 1; const [c] = CL[p]; return c.frames.length / c.fps; }, nFrames(p){ return p === 'parado' ? 1 : CL[p][0].frames.length; }, fps: 30, tipo(p){ return p === 'parado' ? 'loop' : CL[p][1]; } };
 `;
-fs.writeFileSync(CARRO ? 'animacao3d/sprites_motor_carro.js' : 'animacao3d/sprites_motor.js', '// GERADO por faz_sprites.mjs\n(function(){\nconst MODELO_BONECO = {};\n' + bruto + '\n' + drv + '\n})();\n');
+fs.writeFileSync(DEITAR ? 'animacao3d/sprites_motor_deitar.js' : CARRO ? 'animacao3d/sprites_motor_carro.js' : 'animacao3d/sprites_motor.js', '// GERADO por faz_sprites.mjs\n(function(){\nconst MODELO_BONECO = {};\n' + bruto + '\n' + drv + '\n})();\n');
 console.log('ok');

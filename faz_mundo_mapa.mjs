@@ -35,6 +35,10 @@ troca('if (TERR.cv) ctx.drawImage(TERR.cv, 0, 0);', `{ const X0 = -391.8, Z0 = 1
   tr('function dirige(dt) {', "const vmaxAqui = () => (typeof MT !== 'undefined' ? MT.noAsfaltoCasas(c.x, c.y) : true) ? VMAX : 6;   // fora do asfalto: 6 m/s\n  function dirige(dt) {");
   tr('Math.min(VMAX, Math.max(0, c.v) + ACEL_M * dt)', 'Math.min(vmaxAqui(), Math.max(0, c.v) + ACEL_M * dt)');
   tr('    const a = ANG[c.dir] * Math.PI / 180, m = c.v * dt, [ox, oy]', '    if (c.v > vmaxAqui()) c.v = Math.max(vmaxAqui(), c.v - 8 * dt);\n    const a = ANG[c.dir] * Math.PI / 180, m = c.v * dt, [ox, oy]');
+  // ao descer do carro, se a porta der em parede, o personagem vai para o ponto livre mais perto; sombra = pegada do carro (sombraCarro em mundo_mapa_carros.js)
+  tr('  function bate(x, y) {', "  // ao descer do carro o personagem fica ao lado da porta; se ali for parede, árvore ou o próprio carro (carro estacionado colado no muro), vai para o ponto livre mais perto (dono, 2026-11-29: \"saiu do carro e ficou preso na parede\")\n  function desprende() { const semParede = (x, y) => { for (let i = 1; i <= 30; i++) { const u = i / 30, px = c.x + (x - c.x) * u, py = c.y + (y - c.y) * u; try { if (bateParede(px, py)) return false; } catch (e) { return true; } } return true; };   // do centro do carro até o ponto sem atravessar parede (não pula para dentro de outro cômodo)\n    const ok = (x, y) => pontoLivre(x, y) && !bate(x, y) && semParede(x, y); if (ok(hx, hy)) return;\n    for (let r = .1; r <= 4; r += .1) for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; if (ok(x, y)) { hx = x; hy = y; return; } } }\n  function bate(x, y) {");
+  tr("    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; }", "    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; desprende(); }");
+  tr("      ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill();", "      if (typeof sombraCarro === 'function') sombraCarro(ctx, sx, sy, c.dir, PPM); else { ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill(); }");
   fs.writeFileSync('carro_mapa.js', t); }
 troca('<script src="carro.js"></script>', '<script src="carro_mapa.js"></script>');
 troca('<script src="mundo_mapa_terreno.js"></script>', '<script src="mundo_mapa_terreno.js"></script><script src="mundo_mapa_carros.js"></script>');
@@ -62,11 +66,9 @@ troca('  return out;\n}\n// ---- atmosfera', '  if (window.EDITA) out.push(...CA
 corta('  for (const L of LUZES) out.push({ d: L.x + L.y + .3', '  if (window.EDITA) out.push(...CASA_EDIT.overlay());', '');   // a lâmpada não aparece no jogo, só o efeito de luz
 troca('out.push({ d: dMovel(m), f: () => desenhaMovel(m) })', 'out.push({ d: ajustaMuro(m, dMovel(m)), f: () => desenhaMovel(m) })');
 troca('out.push({ d: m.dd !== undefined ? m.dd : m.x + m.y + m.w, f: () => m.desenha(now) })', 'out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), f: () => m.desenha(now) })');
-troca("ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); }", "LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, .3 * f * (1 - dia * .7)); }");
-troca('(hx > 16.4 ? 1 : .55)', '(foraDeCasa() ? 1 : .55)');
 // ATENÇÃO (2026-11-29): no mundo_mapa.html o ambiente() foi reescrito à mão (luz por lugar: ESCURECE_DENTRO); ao regerar, refazer essa parte
 // luz da oficina (dono, 2026-11-29): a mesma do quarto, sem piscar; posição já no mapa grande (no editor F2 é a "Luz 2", dá para mover)
-const LUZ_Q = '  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 230, pisca: true });'; troca(LUZ_Q, LUZ_Q.replace('r: 230', 'r: 380') + '\n  LUZES.push({ x: 12.5, y: 12.0, z: 90, r: 480 });   // oficina (maior que o quarto: r 480 cobre a oficina toda): a mesma luz do quarto, sem piscar (Luz 2 no editor F2)');
+const LUZ_Q = "  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 230, pisca: true });"; troca(LUZ_Q, "  LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 380, pisca: true });   // quarto: r 380 enche o cômodo todo por igual (dono, 2026-11-29; antes 230 = mancha só perto da lâmpada)\n  LUZES.push({ x: 12.5, y: 12.0, z: 90, r: 480 });   // oficina (maior que o quarto: r 480 cobre a oficina toda) (dono, 2026-11-29): a mesma luz do quarto, sem piscar; posição já no mapa grande (no editor F2 é a \"Luz 2\", dá para mover)");   // quarto com alcance 380 e a luz da oficina
 troca("  const Hh = w => w.p.k === 'door'", "  window.ALT_PAREDE = new Map(inf.map(w => [w.p.a + '|' + w.p.c + '|' + w.p.n, w.p.k === 'low' ? 12 : w.corta ? 27 : 93]));   // altura de cada parede neste quadro (o brilho da luz usa)\n  const Hh = w => w.p.k === 'door'");
 troca('function geraCena01() {', `var TAD = { x: 15.35, y: 14.45 };
 function geraCena01() {
@@ -89,6 +91,83 @@ function geraCena01Velha() {`);
 corta('  // rua: ponto do Seu Valdir, guilda e mural', '}\nfunction itensCena(now) {', '');
 troca('  out.push(...patioDesenha(now));\n', '');
 corta('  patioTick(dt);', 'function prazoFinal()', '}\n');
+// ambiente() (luz do dia por lugar e lâmpadas): o texto mora em mundo_mapa_ambiente.js
+corta('function ambiente(now) {', '// ---- mapa da cena ----', fs.readFileSync('mundo_mapa_ambiente.js', 'utf8').split(String.fromCharCode(13)).join('').split(String.fromCharCode(10)).filter(l => !l.startsWith('//#')).join(String.fromCharCode(10)));
+// PORTÃO DE ENROLAR (mundo_mapa_portao.js): desenho, colisão, cômodos, E a pé e de carro
+troca('<script src="mundo_mapa_editor.js"></script>', '<script src="mundo_mapa_editor.js"></script><script src="mundo_mapa_portao.js"></script>');
+troca('y + RP > b && y - RP < d) || bateMovel(x, y);', 'y + RP > b && y - RP < d) || bateMovel(x, y) || BATE_PORTAO(x, y);');
+troca("const m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila", "const m = new Set(paredesLuz().map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila");
+troca('  if (window.EDITA) out.push(...CASA_EDIT.overlay());', '  out.push(...PORTAO.itens(now));\n  if (window.EDITA) out.push(...CASA_EDIT.overlay());');
+troca('if (CARROT.ocupado()) { CARROT.interage(); return; }', 'if (CARROT.ocupado()) { if (PORTAO.doCarro()) return; CARROT.interage(); return; }');
+troca('CARROT.ocupado() ? CARROT.rotulo() :', 'CARROT.ocupado() ? (PORTAO.rotuloCarro() || CARROT.rotulo()) :');
+troca('SPAWN = CASA_EDIT.nascer(SPAWN); TERR.render();', 'SPAWN = CASA_EDIT.nascer(SPAWN); PORTAO.liga(); TERR.render();');
+// CAMA (mundo_mapa_cama.js) no lugar do colchão, no tamanho real (o faz_cama.mjs define as medidas); cabeceira ao fundo (vira 0), gira no editor
+troca('<script src="mundo_mapa_portao.js"></script>', '<script src="mundo_mapa_portao.js"></script><script src="mundo_mapa_cama.js"></script>');
+corta("  const colchao = movel({ x: 5.15, y: 11.35,", "  liga(colchao, ", "  const colchao = movel({ x: 5.15, y: 11.35, w: CAMA.tam(0)[0], d: CAMA.tam(0)[1], cama: true, vira: 0, altura: CAMA.ALTURA, partes: [] });\n");
+troca('liga(colchao, 5.75, 11.9, 1.5, ', 'liga(colchao, 5.45, 11.65, 1.15, ');   // ponto de interação no meio da cama menor
+troca('function desenhaMovel(m) {', 'function desenhaMovel(m) { if (m.cama) return CAMA.desenha(ctx, m);');
+troca("'Um colchão fino no chão. O lençol ainda guarda a forma de quem dormiu mal.'", "'A cama de madeira. O lençol ainda guarda a forma de quem dormiu mal.'");
+troca("'Descansar no colchão'", "'Descansar na cama'");
+// DEITAR NA CAMA (mundo_mapa_deitar.js + folha de faz_deitar.mjs): anda até a beirada, deita, levanta; "Dormir" usa a mesma animação
+troca('<script src="mundo_mapa_cama.js"></script>', '<script src="mundo_mapa_cama.js"></script><script src="mundo_mapa_deitar_folha.js"></script><script src="mundo_mapa_deitar.js"></script>');
+troca('if (PERS.preso(P, now)) { dx = 0; dy = 0; run = false; } PERS.step(P, dx, dy, run, now);', 'if (DEITAR.passo(now, dx, dy)) { dx = 0; dy = 0; run = false; } else { if (PERS.preso(P, now)) { dx = 0; dy = 0; run = false; } PERS.step(P, dx, dy, run, now); }');
+troca('lista.push({ d: hx + hy, jog: true, f: () => PERS.draw(ctx, P, hsx, hsy) });', 'lista.push(DEITAR.item() || { d: hx + hy, jog: true, f: () => PERS.draw(ctx, P, hsx, hsy) });');
+troca('if (J.morto) return; if (CARROT.ocupado())', 'if (J.morto) return; if (DEITAR.interage()) return; if (CARROT.ocupado())');
+troca("rot = typeof CARROT !== 'undefined' && CARROT.ocupado() ?", "rot = DEITAR.ativo() ? DEITAR.rotulo() : typeof CARROT !== 'undefined' && CARROT.ocupado() ?");
+troca("[{ t: 'Dormir (pula a noite até as 6h)', f: dorme }, ", "[{ t: 'Dormir (pula a noite até as 6h)', f: dorme }, { t: 'Deitar um pouco', f: () => DEITAR.deitar(colchao) }, ");
+troca("{ t: 'Dormir', f: () => { const dia = Math.floor(J.t / 1440); J.t = (h < 6 ? dia : dia + 1) * 1440 + 6 * 60; J.vida = 100; fecha(); dlgSeq([['', 'Você apaga no colchão fino. Quando abre os olhos, já é manhã, ' + horaTxt() + '.']]); } }", "{ t: 'Dormir', f: () => { fecha(); DEITAR.dormir(null, () => { const d = Math.floor(J.t / 1440); J.t = (h < 6 ? d : d + 1) * 1440 + 6 * 60; J.vida = 100; }, () => dlgSeq([['', 'Você apaga na cama. Quando abre os olhos, já é manhã, ' + horaTxt() + '.']])); } }");
+// GUARDA-ROUPA (mundo_mapa_roupeiro.js, gerado por faz_roupeiro.mjs). Entra DEPOIS de todos os móveis: a posição salva de cada um é guardada pela ordem na lista
+troca('<script src="mundo_mapa_deitar.js"></script>', '<script src="mundo_mapa_deitar.js"></script><script src="mundo_mapa_roupeiro.js"></script>');
+troca("  liga(tad, 15.6, 14.7, 1.7, 'Falar com o Tadeu', falaTadeu);", "  liga(tad, 15.6, 14.7, 1.7, 'Falar com o Tadeu', falaTadeu);\n  movel({ x: 11.2, y: 14.07, w: ROUPEIRO.tam(1)[0], d: ROUPEIRO.tam(1)[1], arte: ROUPEIRO, vira: 1, nome: 'Guarda-roupa', altura: ROUPEIRO.ALTURA, partes: [] });\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.piso.tam(1)[0], d: BANHEIRO.piso.tam(1)[1], arte: BANHEIRO.piso, vira: 1, chao: true, ladrilho: true, bloq: false, banheiro: [0,0], nome: 'Piso do banheiro', altura: BANHEIRO.piso.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.tapete.tam(1)[0], d: BANHEIRO.tapete.tam(1)[1], arte: BANHEIRO.tapete, vira: 1, chao: true, bloq: false, banheiro: [0.45,0.6], nome: 'Tapete', altura: BANHEIRO.tapete.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.toalha.tam(1)[0], d: BANHEIRO.toalha.tam(1)[1], arte: BANHEIRO.toalha, vira: 1, chao: true, bloq: false, banheiro: [0.95,0.55], nome: 'Toalha caída', altura: BANHEIRO.toalha.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.chuveiro.tam(1)[0], d: BANHEIRO.chuveiro.tam(1)[1], arte: BANHEIRO.chuveiro, vira: 1, banheiro: [0.07,0.07], nome: 'Chuveiro', altura: BANHEIRO.chuveiro.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.pia.tam(0)[0], d: BANHEIRO.pia.tam(0)[1], arte: BANHEIRO.pia, vira: 0, banheiro: [0.07,0.6], nome: 'Pia', altura: BANHEIRO.pia.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.espelho.tam(0)[0], d: BANHEIRO.espelho.tam(0)[1], arte: BANHEIRO.espelho, vira: 0, bloq: false, banheiro: [0,0.63], nome: 'Espelho', altura: BANHEIRO.espelho.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.armario.tam(1)[0], d: BANHEIRO.armario.tam(1)[1], arte: BANHEIRO.armario, vira: 1, bloq: false, banheiro: [0.62,0], nome: 'Armário de remédios', altura: BANHEIRO.armario.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.vaso.tam(1)[0], d: BANHEIRO.vaso.tam(1)[1], arte: BANHEIRO.vaso, vira: 1, banheiro: [0.62,0.07], nome: 'Vaso sanitário', altura: BANHEIRO.vaso.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }\n  { const m = movel({ x: 0, y: 0, w: BANHEIRO.lixeira.tam(1)[0], d: BANHEIRO.lixeira.tam(1)[1], arte: BANHEIRO.lixeira, vira: 1, banheiro: [1.05,0.12], nome: 'Lixeira', altura: BANHEIRO.lixeira.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }");
+troca('if (m.cama) return CAMA.desenha(ctx, m);', 'if (m.cama) return CAMA.desenha(ctx, m); if (m.arte) return m.arte.desenha(ctx, m);');
+// BANCADA DA OFICINA (mundo_mapa_bancada.js, gerado por faz_bancada.mjs): a do rádio, agora no tamanho certo; o ponto de interação fica na frente dela
+troca('<script src="mundo_mapa_roupeiro.js"></script>', '<script src="mundo_mapa_roupeiro.js"></script><script src="mundo_mapa_bancada.js"></script>');
+corta('  const bt = movel({ x: 13.8, y: 15.1,', '  liga(bt, ', "  const bt = movel({ x: 13.8, y: 15.1, w: BANCADA.tam(1)[0], d: BANCADA.tam(1)[1], arte: BANCADA, vira: 1, altura: BANCADA.ALTURA, partes: [] });\n");
+troca('liga(bt, 14.7, 14.5, 1.7, ', 'liga(bt, 14.2, 15.65, 1.3, ');
+// CÔMODA do quarto (duas gavetas) no lugar da bancada antiga (mesmos itens e mesmo lugar salvo: 'salvoComo' mantém o nome antigo no layout)
+troca('<script src="mundo_mapa_bancada.js"></script>', '<script src="mundo_mapa_bancada.js"></script><script src="mundo_mapa_comoda.js"></script>');
+corta('  const banc = movel({ x: 6.15, y: 10.15,', '  liga(banc, ', "  const banc = movel({ x: 6.15, y: 10.15, w: COMODA.tam(0)[0], d: COMODA.tam(0)[1], arte: COMODA, vira: 0, salvoComo: 'Mexer na bancada', nome: 'Cômoda', altura: COMODA.ALTURA, partes: [] });\n");
+troca("liga(banc, 7.0, 10.9, 1.5, 'Mexer na bancada', bancadaQuarto);", "liga(banc, 6.6, 10.35, 1.1, 'Mexer na cômoda', bancadaQuarto);");
+troca("dlg('', 'Na bancada: ' +", "dlg('', 'Na cômoda: ' +");
+// AVISO DE COBRANÇA menor (dono, 2026-11-30): de 1,5 x 0,6 m para uma folha de 0,6 x 0,4 m
+corta('  const aviso1 = movel(', '  liga(aviso1, ', "  const aviso1 = movel({ x: 5.3, y: 10.1, w: .25, d: .05, bloq: false, partes: [{ w: .25, d: .05, h: 13, z0: 42, cores: ['#e6e0cc', '#d4cdb4', '#bdb69d'], det: (g, pr, o) => { for (let k = 0; k < 3; k++) lin(g, '#55504a', pr(.04, .05, o.zt - 3 - k * 2.5), pr(.21, .05, o.zt - 3 - k * 2.5)); lin(g, '#c8332b', pr(.04, .05, o.zt - 10.5), pr(.21, .05, o.zt - 10.5)); } }] });\n");
+troca('liga(aviso1, 5.6, 10.7, ', 'liga(aviso1, 5.43, 10.7, ');
+// ORDEM entre o personagem e os móveis (ordemMoveis, em mundo_mapa_editor.js)
+troca('out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), f: () => m.desenha(now) }); else out.push({ d: ajustaMuro(m, dMovel(m)), f: () => desenhaMovel(m) })', 'out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), movel: m, f: () => m.desenha(now) }); else out.push({ d: ajustaMuro(m, dMovel(m)), movel: m, f: () => desenhaMovel(m) })');
+troca('[...antes, jog, ...depois].forEach((it, i) => {', 'ordemMoveis([...antes, jog, ...depois], jog, hx, hy).forEach((it, i) => {');
+// BALDE da goteira tirado (dono, 2026-11-30: goteira só faz sentido com chuva). Marcado como excluído em vez de apagado da lista (o layout salvo usa a ordem)
+troca('const balde = movel({ x: 7.35,', 'const balde = movel({ excluido: true, x: 7.35,');
+// SOMBRA DO PERSONAGEM projetada do modelo 3D (mundo_mapa_sombra.js + dados de faz_sombra.mjs): no chão, antes de tudo o que está em pé
+troca('<script src="mundo_mapa_comoda.js"></script>', '<script src="mundo_mapa_comoda.js"></script><script src="mundo_mapa_sombra_dados.js"></script><script src="mundo_mapa_sombra.js"></script>');
+troca('ordemMoveis([...antes, jog, ...depois], jog, hx, hy).forEach((it, i) => {', 'SOMBRA.desenha(now); ordemMoveis([...antes, jog, ...depois], jog, hx, hy).forEach((it, i) => {');
+// GELADEIRA nova (mundo_mapa_geladeira.js, gerado por faz_geladeira.mjs): tamanho real, no lugar do cubo branco; o ponto de interação fica na frente da porta
+troca('<script src="mundo_mapa_comoda.js"></script>', '<script src="mundo_mapa_comoda.js"></script><script src="mundo_mapa_geladeira.js"></script>');
+corta('  const gel = movel(', '  liga(gel, ', "  const gel = movel({ x: 8.3, y: 10.15, w: GELADEIRA.tam(0)[0], d: GELADEIRA.tam(0)[1], arte: GELADEIRA, vira: 0, altura: GELADEIRA.ALTURA, partes: [] });\n");
+troca('liga(gel, 8.7, 11.2, 1.4, ', 'liga(gel, 8.85, 10.3, 1.15, ');
+// CAIXAS DE PAPELÃO da oficina (faz_caixas.mjs): a pilha e a caixa solta, no lugar dos blocos antigos
+troca('<script src="mundo_mapa_geladeira.js"></script>', '<script src="mundo_mapa_geladeira.js"></script><script src="mundo_mapa_pilha.js"></script><script src="mundo_mapa_caixa.js"></script>');
+corta('  const cx1 = movel(', '  const cx2 = movel(', "  const cx1 = movel({ x: 14.0, y: 10.2, w: PILHA_CAIXAS.tam(1)[0], d: PILHA_CAIXAS.tam(1)[1], arte: PILHA_CAIXAS, vira: 1, altura: PILHA_CAIXAS.ALTURA, partes: [] });\n");
+corta('  const cx2 = movel(', '  liga(cx1, ', "  const cx2 = movel({ x: 13.0, y: 10.25, w: CAIXA_SOLTA.tam(1)[0], d: CAIXA_SOLTA.tam(1)[1], arte: CAIXA_SOLTA, vira: 1, nome: 'Caixa', altura: CAIXA_SOLTA.ALTURA, partes: [] });\n");
+troca('liga(cx1, 14.0, 11.5, 1.6, ', 'liga(cx1, 14.25, 10.75, 1.2, ');
+// BANHEIRO (mundo_mapa_banheiro.js, de faz_banheiro.mjs): peças no FIM da lista; o editor monta no menor cômodo vazio (montaBanheiro)
+troca('<script src="mundo_mapa_caixa.js"></script>', '<script src="mundo_mapa_caixa.js"></script><script src="mundo_mapa_banheiro.js"></script>');
+troca('for (const m of MOVEIS) { if (m.ativo && !m.ativo()) continue; if (m.npc)', 'for (const m of MOVEIS) { if ((m.ativo && !m.ativo()) || m.chao) continue; if (m.npc)');
+troca('SOMBRA.desenha(now);', 'CHAO_ITENS(); SOMBRA.desenha(now);');
+// INTERAÇÕES COM O MOUSE (mundo_mapa_clique.js): clique no lugar do E; as dicas na tela falam em clique
+troca('<script src="luta.js"></script>', '<script src="luta.js"></script><script src="mundo_mapa_clique.js"></script>');
+troca('rot = DEITAR.ativo() ?', "rot = (typeof CLIQUE !== 'undefined' && CLIQUE.sobre()) || (DEITAR.ativo() ?");
+troca(": typeof CARROT !== 'undefined' ? CARROT.rotulo() : '', obj", ": typeof CARROT !== 'undefined' ? CARROT.rotulo() : ''), obj");
+troca("el('dica').textContent = 'E · ' + rot;", "el('dica').textContent = 'Clique · ' + rot;");
+troca('<div id="dc">E · continuar</div>', '<div id="dc">Clique · continuar</div>');
+troca('Shift: liga/desliga correr · E: pegar · ', 'Shift: liga/desliga correr · Clique: interagir e socar · ');
+// ALCANCE curto (alcanceDe) também no E e na dica; entrar/sair do carro anunciado com E
+troca('function interPerto() { let b = null, bd = 1e9; for (const a of INTER) { if (a.ativo && !a.ativo()) continue; const d = Math.hypot(hx - a.x, hy - a.y); if (d < a.r && d < bd) { bd = d; b = a; } } return b; }', 'function interPerto() { let b = null, bd = 1e9; for (const a of INTER) { if (a.ativo && !a.ativo()) continue; const d = alcanceDe(a); if (d !== null && d < bd) { bd = d; b = a; } } return b; }');
+troca('function itemPerto() { let b = null, bd = .9;', 'function itemPerto() { let b = null, bd = .6;');
+troca("el('dica').textContent = 'Clique · ' + rot;", "el('dica').textContent = (typeof CARROT !== 'undefined' && rot === CARROT.rotulo() ? 'E · ' : 'Clique · ') + rot;");
+troca('Clique: interagir e socar · ', 'Clique: interagir e socar · E: carro · ');
+// TELHADO (mundo_mapa_telhado.js): desenhado depois da luz da cena; o estilo é escolhido no editor e fica com a casa
+troca('<script src="mundo_mapa_banheiro.js"></script>', '<script src="mundo_mapa_banheiro.js"></script><script src="mundo_mapa_telhado.js"></script>');
+troca('ctx.restore(); ambiente(now);', 'ctx.restore(); ambiente(now); TELHADO.desenha();');
 if (falhou) { console.log(falhou + ' trocas falharam; mundo_mapa.html NÃO escrito'); process.exit(1); }
 fs.writeFileSync('mundo_mapa.html', s.replace(/\n/g, '\r\n'));
 console.log('mundo_mapa.html escrito', s.length, 'bytes');

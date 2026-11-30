@@ -12,12 +12,19 @@ MT.vaga = () => {
 };
 // SOMBRA DO CARRO (pedido do dono, 2026-11-29: o círculo não combinava): a pegada do carro no chão, um retângulo de cantos arredondados do tamanho do carro,
 // girado na direção dele (dir16: 0..15, 22,5° cada; no chão a frente aponta para (sen, cos) do ângulo e a tela achata o chão pela metade na vertical).
-// Duas camadas: a de fora maior e mais clara (borda suave), a de dentro mais escura. (sx, sy) = centro do carro no chão = ponto de apoio da imagem.
-const SOMBRA_CARRO = { LARG: 1.85, COMP: 4.3, RAIO: .45 };   // metros
-function sombraCarro(ctx, sx, sy, dir16, ppm) { const a = dir16 * Math.PI / 8, s = Math.sin(a), c = Math.cos(a), S = SOMBRA_CARRO;
-  ctx.save(); ctx.translate(sx, sy); ctx.transform(ppm * c, -ppm / 2 * s, ppm * s, ppm / 2 * c, 0, 0);   // (lado, frente) em metros -> tela
-  for (const [m, al] of [[.35, .14], [0, .22]]) { ctx.fillStyle = 'rgba(14,14,18,' + al + ')'; ctx.beginPath(); ctx.roundRect(-S.LARG / 2 - m / 2, -S.COMP / 2 - m / 2, S.LARG + m, S.COMP + m, S.RAIO + m / 2); ctx.fill(); }
-  ctx.restore(); }
+// Duas faixas: a de fora mais clara, a de dentro mais escura. (sx, sy) = centro do carro no chão = ponto de apoio da imagem.
+// Em PIXELS (dono, 2026-11-30): pintada ponto a ponto, 1 pixel do jogo cada, sem borda borrada; guardada pronta para cada uma das 16 direções.
+const SOMBRA_CARRO = { LARG: 1.85, COMP: 4.3, RAIO: .45, FORA: .35 };   // metros
+const SOMBRAS_CARRO = new Map();
+function desenhoSombraCarro(dir, ppm) { const k = dir + '|' + ppm; let s = SOMBRAS_CARRO.get(k); if (s) return s;
+  const a = dir * Math.PI / 8, sn = Math.sin(a), cs = Math.cos(a), S = SOMBRA_CARRO, R = Math.ceil(Math.hypot(S.LARG + S.FORA, S.COMP + S.FORA) / 2 * ppm) + 2;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 2 * R; const g = cv.getContext('2d');
+  const dentro = (lado, frente, m) => { const r = S.RAIO + m / 2, qx = Math.abs(lado) - ((S.LARG + m) / 2 - r), qy = Math.abs(frente) - ((S.COMP + m) / 2 - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) <= r; };
+  for (let j = 0; j < 2 * R; j++) for (let i = 0; i < 2 * R; i++) { const x = (i + .5 - R) / ppm, y = 2 * (j + .5 - R) / ppm, lado = cs * x - sn * y, frente = sn * x + cs * y;   // tela -> (lado, frente) em metros
+    if (!dentro(lado, frente, S.FORA)) continue; g.fillStyle = dentro(lado, frente, 0) ? 'rgba(14,14,18,.33)' : 'rgba(14,14,18,.14)'; g.fillRect(i, j, 1, 1); }
+  s = { cv, R }; SOMBRAS_CARRO.set(k, s); return s; }
+function sombraCarro(ctx, sx, sy, dir16, ppm) { const s = desenhoSombraCarro(((Math.round(dir16) % 16) + 16) % 16, ppm);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(s.cv, Math.round(sx) - s.R, Math.round(sy) - s.R); ctx.restore(); }
 // carro vermelho: a mesma folha do carro parado, com o azul da lataria virando vermelho (a cabine escura e as rodas ficam como estão)
 const CARRO_VERM = (() => {
   let im = null, cv = null;   // a folha (sprites_jogo.js) só existe depois que a página carrega: começa a usar no primeiro desenho

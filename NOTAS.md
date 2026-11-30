@@ -7,6 +7,12 @@
 - O foco agora é a **casa** no editor `chao.html` (paredes, cantos, portas animadas, peças desenhadas pelo dono no editor-pixel). Ver os commits de 10 a 17/11 para as regras de encaixe dos cantos (V/L/</>, T, porta média) e a porta animada (desenho18).
 - `pl_skin.mjs`: experimento de skin do personagem pela API do PixelLab (chave em `.pixellab_secret`, fora do git). Ainda não gerou nada.
 
+## ▶ GERADORES EM DIA (2026-11-30) — LER PRIMEIRO
+- O que foi editado à mão nos arquivos gerados em casa agora está nas **fontes**; rodar `node faz_mundo.mjs` (gera `mundo.html` e `sprites_jogo.js`) e `node faz_mundo_mapa.mjs` (gera `mundo_mapa.html`, `carro_mapa.js`, `terreno_motor_mapa.js`) reproduz o jogo atual sem nenhuma linha diferente.
+- **NÃO editar à mão** os arquivos gerados. Onde mexer: `ambiente()` (luz do dia por lugar, lâmpadas) → `mundo_mapa_ambiente.js`; molde das paredes para a luz (`SPR_PAREDE`) → `chao.html`; lâmpadas, desvio ao descer e sombra do carro → `faz_mundo_mapa.mjs` (a sombra em si: `mundo_mapa_carros.js`).
+- `faz_mundo_sprites.mjs` tinha sido gravado com o conteúdo duplicado e sem as barras de `<\/script>` (não rodava): corrigido.
+- A pasta `animacao3d` (e `pintura`, `animacao`, `carros`) está no git desde 2026-11-30 (commit cb8790b).
+
 ## ▶ JOGO SEM A PASTA animacao3d (2026-11-29)
 - O jogo é o `mundo_mapa.html` (duplo clique). O personagem novo precisa de `animacao3d/sprites_manifest.js`, que ainda NÃO está no git (pasta `animacao3d` só no computador do trabalho).
 - Sem esse arquivo, `mundo_mapa.html` e `mundo.html` usam sozinhos o personagem ANTIGO (`sprites7.js`/`idles.js`/`personagem.js` + `personagem_reserva.js`), sem soco/dano/morte: o resto do jogo funciona igual. Com o arquivo presente, nada muda.
@@ -15,16 +21,16 @@
 ## ▶ DEPOIS DA LUZ DO QUARTO (2026-11-29, à noite)
 - **Lâmpadas:** quarto r 380 (pisca), oficina r 480 em (12,5; 12,0) sem piscar (Luz 2 no F2). A luz de cada lâmpada fica só no piso marcado como dentro (F2); nas beiradas sem parede (portão) sai um pouco e some; luz que sai por porta/beirada não se soma onde outra lâmpada já ilumina.
 - **Personagem** recebe só 35% da luz das lâmpadas (`LUZ_NO_PERS`); os NPCs ainda recebem a luz cheia.
-- **Luz do dia por lugar** (`ESCURECE_DENTRO` em `mundo_mapa_editor.js`, chamada no `ambiente()` do `mundo_mapa.html`): a rua sempre com a luz do dia, o piso de dentro (F2) sempre a 55%; porta aberta deixa a claridade entrar. ATENÇÃO: o `ambiente()` do `mundo_mapa.html` foi reescrito à mão; o `faz_mundo_mapa.mjs` NÃO refaz isso.
+- **Luz do dia por lugar** (`ESCURECE_DENTRO` em `mundo_mapa_editor.js`, chamada no `ambiente()` do `mundo_mapa.html`): a rua sempre com a luz do dia, o piso de dentro (F2) sempre a 55%; porta aberta deixa a claridade entrar. O texto do `ambiente()` fica em `mundo_mapa_ambiente.js` (o `faz_mundo_mapa.mjs` copia para a página).
 - **Carros:** sombra = pegada do carro girada (`sombraCarro` em `mundo_mapa_carros.js`); ao descer do carro, se a porta der em parede, o personagem vai para o ponto livre mais perto do mesmo lado (`desprende` em `carro_mapa.js`).
-- Pendente: `animacao3d/sprites_manifest.js` (computador do trabalho); talvez reduzir a luz nos NPCs; talvez apagar de dia a luz da lâmpada que sai pela porta.
+- Pendente: talvez reduzir a luz nos NPCs; talvez apagar de dia a luz da lâmpada que sai pela porta.
 
 ## ▶ LUZ DO QUARTO — onde parou (2026-11-29)
 - Tudo em `LUZ_PINTA` (`mundo_mapa_editor.js`), chamada pelo `mundo_mapa.html` para cada lâmpada (passa a força a0 da luz).
 - **Molde pelos pixels:** a cada quadro o `itensCasa` grava em `window.SPR_PAREDE` cada peça de parede/coluna desenhada (imagem, posição, profundidade d e a parede/vértice dono). A luz do cômodo = piso da sala + FACE das peças de dentro (sem o contorno escuro do topo), montado na ordem de desenho; as peças de fora apagam a luz nos pixels delas (porta aberta: o vão transparente da imagem deixa passar).
 - **Luz que sai pela porta aberta:** faixa RETA (bordas paralelas) que sai do pé de cada batente (cantos lidos do desenho da porta por `cantosDoVao`), começa na linha da parede, some aos poucos (FUNDO = 1,8 tile) e cresce com a animação da porta (fechada = sem luz). Qualquer parede/pilar desenhado por cima esconde a faixa.
 - Aprovado pelo dono: luz da porta reta, sem luz acima da porta, contorno do topo escuro, sem vazamento na parede da oficina. Testar no jogo: a lâmpada pisca de propósito (`pisca: true`).
-- Mexer no `mundo_mapa.html` direto e também no `mundo.html` (o `faz_mundo_mapa.mjs` gera um do outro; o gancho do `SPR_PAREDE` está nos dois).
+- O gancho do `SPR_PAREDE` está no `chao.html` (fonte); os geradores levam para `mundo.html` e `mundo_mapa.html`.
 
 ## ▶ CASA: FOLHA FINAL (2026-11-19) — LER PRIMEIRO
 - **Uma única fonte de arte:** `arte_casa/casa/casa_folha_final.png` (o dono exporta do editor-pixel e sobrescreve este arquivo; o git guarda as versões antigas — todas as folhas `exportado_*`, `desenho17..22`, `portas_animadas` etc. foram APAGADAS de propósito a pedido dele).
@@ -224,3 +230,52 @@ Direção nova do dono: sem fome/sede; história = cidade baixa, protagonista en
 
 ## Limpeza (2026-11-23)
 Removidos protótipos antigos (conceito de clãs/Tianguá e experimentos): index.html (+map.js, osm.json, build.mjs), praca.html, poste.html/js, pista.html/js, tileset.html, teste_terreno.html, casa.html, exemplo_witchbrook.html e scripts de depuração avulsos. Tudo continua no histórico do git. Ficaram: chao.html (motor), mundo.html (jogo), teste_personagem.html e camadas.html (ferramentas do personagem), casa_pecas.html, arvore_ia.html.
+
+## Deitar na cama (2026-11-30)
+- Animação do Mixamo "Lying Down": animacao3d/mixamo/deitar.js. Folha: `node faz_deitar.mjs` (usa faz_sprites.mjs deitar; ajustes na constante DEIT) → animacao3d/sprites/deitar.png e mundo_mapa_deitar_folha.js.
+- No jogo: mundo_mapa_deitar.js (apoio na cama: SENTA / DEITA / DEITA_ESPELHO). Ligado pelo faz_mundo_mapa.mjs. Menu da cama: Dormir, Deitar um pouco, Deixar pra lá.
+- Precisa de three@0.150.1 só para converter um FBX novo (pintura/fbx_para_clip.mjs).
+
+## Cama no tamanho real (2026-11-30)
+- `node faz_cama.mjs` (solteiro, 2,1 x 1,0 m, medida escolhida pelo dono) ou `node faz_cama.mjs casal`; 1 bloco = 2,5 m; colchão a 17 px (~50 cm). Reprojeta a arte do dono face por face.
+- A versão grande retocada à mão ficou em arte_casa/cama/cama_editada_grande.png; para retocar a atual, salve como cama_editada.png no mesmo tamanho de cama_jogo.png.
+- Se trocar o tamanho, conferir os apoios SENTA / DEITA em mundo_mapa_deitar.js.
+
+## Guarda-roupa (2026-11-30)
+- `node faz_roupeiro.mjs` → arte_casa/guarda_roupa/ e mundo_mapa_roupeiro.js (1,6 x 0,7 x 2,2 m, sem adesivo; bola e roupas penduradas retiradas a pedido, ficou a mala em cima). Retoque à mão: salvar guarda_roupa_editado.png no mesmo tamanho.
+- Móvel novo entra no FIM da lista de móveis (o layout salvo usa a ordem).
+
+## Bancada da oficina e mesinha (2026-11-30)
+- `node faz_bancada.mjs` → arte_casa/bancada/ e mundo_mapa_bancada.js (opção A escolhida, 2,0 x 0,8 x 0,9 m, com o rádio). Retoque: bancada_editada.png no mesmo tamanho.
+- Quarto: cômoda de duas gavetas (no lugar da mesinha), com os itens da bancada antiga: mundo_mapa_comoda.js; retoque: comoda_editada.png no mesmo tamanho.
+
+## Ordem personagem x móveis (2026-11-30)
+- `ordemMoveis` em mundo_mapa_editor.js: corrige o personagem desenhado atrás do móvel encostado na parede. Varredura de 331 posições: 0 erros.
+
+## Sombra do personagem (2026-11-30)
+- Projetada do modelo 3D: `node faz_sombra.mjs` → mundo_mapa_sombra_dados.js (refazer se mudar animação ou boneco); mundo_mapa_sombra.js desenha (sol fora, lâmpadas à noite, curta de dia dentro). Forças em SOMBRA.AJUSTE.
+- Ainda sem essa sombra: Tadeu e outros personagens, personagem deitado e carros.
+
+## Geladeira (2026-11-30)
+- `node faz_geladeira.mjs` → arte_casa/geladeira/ e mundo_mapa_geladeira.js (modelo A, um pouco suja, sem ferrugem; 0,75 x 0,7 x 1,8 m). Retoque: geladeira_editada.png no mesmo tamanho. Rasterizador compartilhado: arte_casa/pintor.mjs.
+
+## Dentro de casa automático (2026-11-30)
+- `calcDentro` (mundo_mapa_editor.js): dentro = fechado por paredes/portas/portões. Pintura manual no F2 prevalece (casa.dentroManual) até clicar em Automático.
+
+## Caixas (2026-11-30)
+- `node faz_caixas.mjs` → papelão (estilo A): mundo_mapa_pilha.js e mundo_mapa_caixa.js; retoque: arte_casa/caixas/<nome>_editada.png.
+- `ordemEntreMoveis`: móveis encostados na mesma parede são ordenados pela posição no chão (corrigido em 2026-11-30, caixas).
+
+## Banheiro (2026-11-30)
+- `node faz_banheiro.mjs` → mundo_mapa_banheiro.js (chuveiro, pia, espelho sem luminária, armário, vaso, lixeira, tapete, toalha, piso). Retoque: arte_casa/banheiro/<peça>_editada.png.
+- O editor (montaBanheiro) monta as peças sem posição salva no menor cômodo VAZIO e fechado (até 12 blocos); sem cômodo assim, ficam ocultas.
+
+## Interações com o mouse (2026-11-30)
+- mundo_mapa_clique.js: clique no móvel/personagem/item/carro/portão faz o que o E fazia (perto; longe avisa). Clique em outro lugar soca (luta.js chama CLIQUE.trata). E continua como atalho.
+- A ordem móvel x móvel e móvel x personagem só vale no mesmo cômodo (paredeEntre); ajustaMuro aplica primeiro as paredes de trás e depois as da frente.
+
+## Telhado (2026-11-30)
+- mundo_mapa_telhado.js (gerado do formato da casa). Padrão: zinco (escolha do dono), sujo, sem ferrugem, oitão sem emenda e cantos alinhados; também barro; laje; sem. Escolha no F2 > Paredes e piso (casa.telhado). Some dentro de casa.
+
+## Pendente em 2026-11-30
+- A casa que o dono refez (paredes, banheiro, posições dos móveis, telhado) está salva só no navegador do computador do trabalho. casa_layout.js do repositório ainda é o antigo: exportar pelo F2 e mandar para virar o oficial.

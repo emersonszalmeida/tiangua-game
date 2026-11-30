@@ -1068,7 +1068,7 @@ function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'unde
     const vaiAntes = it => it.d <= hx + hy ? !presas.some(q => !q.atras && q.d < it.d && ov2(q, it)) : presas.some(q => q.atras && q.d > it.d && ov2(q, it));
     ins(antes, soltas.filter(vaiAntes)); ins(depois, soltas.filter(it => !vaiAntes(it)));   // as que não tocam o personagem: profundidade real
     ins(antes, presas.filter(it => it.atras)); ins(depois, presas.filter(it => !it.atras));   // as que o cobrem: as de trás antes dele, as da frente depois
-    window.ORDEM = [...antes, jog, ...depois].map(it => (it.n || (it.jog ? 'JOG' : '?')) + ' d=' + it.d.toFixed(4) + (it.atras ? ' atras' : '') + ' r=' + (it.r ? it.r.join(',') : '')); [...antes, jog, ...depois].forEach((it, i) => { if (!(window.SKIP && window.SKIP.has(i))) it.f(); }); } ctx.restore(); ambiente(now); requestAnimationFrame(frame);
+    window.ORDEM = [...antes, jog, ...depois].map(it => (it.n || (it.jog ? 'JOG' : '?')) + ' d=' + it.d.toFixed(4) + (it.atras ? ' atras' : '') + ' r=' + (it.r ? it.r.join(',') : '')); [...antes, jog, ...depois].forEach((it, i) => { if (!(window.SKIP && window.SKIP.has(i))) it.f(); if (it === jog && window.SIL_INICIO) window.SIL_INICIO(); }); if (window.SIL_FIM) window.SIL_FIM(); } ctx.restore(); ambiente(now); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 </script><script src="luta.js"></script><script src="carro.js"></script><script>addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) LUTA.soco(performance.now()); });</script></body></html>

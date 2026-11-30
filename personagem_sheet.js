@@ -29,18 +29,23 @@ const PERS = (function () {
   function preso(P, ts) { return !!(P.dieT0 || (P.punchT0 && ts - P.punchT0 < PUNCH_MS * PUNCH_N) || (P.hitT0 && ts - P.hitT0 < HIT_MS)); }   // soco, golpe recebido ou morte: não anda
   function die(P, ts) { if (!P.dieT0) { P.combT0 = 0; P.dieT0 = ts; P.hitT0 = 0; P.punchT0 = 0; } }
   function revive(P) { P.dieT0 = 0; P.hitT0 = 0; P.punchT0 = 0; }
-  // desenha com os pés em (sx, sy), 1 pixel do desenho = 1 unidade do contexto
-  function draw(ctx, P, sx, sy) {
+  // qual animação, quadro e direção estão na tela agora (a sombra projetada usa o mesmo)
+  function estado(P) {
     const emHit = P.hitT0 && P.ts - P.hitT0 < HIT_MS; if (!emHit) P.hitT0 = 0;
     const emPunch = !emHit && P.punchT0 && P.ts - P.punchT0 < PUNCH_MS * PUNCH_N; if (!emHit && !emPunch) P.punchT0 = 0;
-    const nome = P.dieT0 ? 'die' : emHit ? 'hit' : emPunch ? 'punch' : P.moving ? (P.run ? 'run' : 'walk') : P.combT0 && P.ts - P.combT0 < COMBATE_MS ? 'guard' : 'idle', a = ANIM[mapa[nome]], im = IMG[nome], r = Math.max(0, DIRS.indexOf(P.dir));
+    const nome = P.dieT0 ? 'die' : emHit ? 'hit' : emPunch ? 'punch' : P.moving ? (P.run ? 'run' : 'walk') : P.combT0 && P.ts - P.combT0 < COMBATE_MS ? 'guard' : 'idle', r = Math.max(0, DIRS.indexOf(P.dir));
     const k = P.dieT0 ? (() => { const ms = ANIM.morrer.ms; let t = (P.ts - P.dieT0) / DIE_ESC, q = 0; while (q < ms.length - 1 && t >= ms[q]) { t -= ms[q]; q++; } return q; })() : emPunch ? punchFrame(P) : emHit ? quadroDe('hit', P.ts - P.hitT0) : P.moving ? P.f : quadroDe(nome === 'guard' ? 'guard' : 'idle', P.ts + P.off);
+    return { nome, anim: mapa[nome], k, r, dir: DIRS[r] };
+  }
+  // desenha com os pés em (sx, sy), 1 pixel do desenho = 1 unidade do contexto. P.semSombra: não desenha a mancha redonda (quem chama desenha a sombra)
+  function draw(ctx, P, sx, sy) {
+    const { nome, k, r } = estado(P), a = ANIM[mapa[nome]], im = IMG[nome];
     const bx = Math.round(sx), by = Math.round(sy);
     ctx.fillStyle = 'rgba(20,20,24,.30)';
-    for (const [dy, hw] of [[-6, 5], [-5, 7], [-4, 8], [-3, 9], [-2, 9], [-1, 9], [0, 8], [1, 7], [2, 5]]) ctx.fillRect(bx - hw, by + dy, hw * 2 + 1, 1);
+    if (!P.semSombra) for (const [dy, hw] of [[-6, 5], [-5, 7], [-4, 8], [-3, 9], [-2, 9], [-1, 9], [0, 8], [1, 7], [2, 5]]) ctx.fillRect(bx - hw, by + dy, hw * 2 + 1, 1);
     if (!im.complete || !im.naturalWidth) return;
     const [cw, ch] = a.cell; ctx.save(); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(im, k * cw, r * ch, cw, ch, bx - Math.round(a.anchor[0]), by - Math.round(a.anchor[1]), cw, ch); ctx.restore();
   }
-  return { create, step, draw, combate, hit, preso, punch, punchFrame, die, revive };
+  return { create, step, draw, estado, combate, hit, preso, punch, punchFrame, die, revive };
 })();

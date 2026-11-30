@@ -1,0 +1,21 @@
+// GERADO por faz_roupeiro.mjs. NÃO editar à mão.
+// vira ímpar: portas para SW (encostado na parede do fundo à direita, ao longo de x); par: espelhado, portas para SE (parede do fundo à esquerda)
+const ROUPEIRO = (() => {
+  const COMP = 0.64, LARG = 0.28, ALTURA = 88, OX = 28, OY = 96;
+  const tam = vira => vira % 2 ? [COMP, LARG] : [LARG, COMP];
+  let img = null, esp = null; const sombras = {};
+  function sombra(w, d) {   // sombra em pixels no chão, como a da cama: um pouco para a frente do móvel
+    const k = w + 'x' + d; if (sombras[k]) return sombras[k]; const M2 = .07, cv = document.createElement('canvas'), ox = Math.ceil((d + M2) * 64) + 2; cv.width = ox + Math.ceil((w + M2) * 64) + 3; cv.height = Math.ceil((w + d + 2 * M2) * 32) + 2; const c = cv.getContext('2d');
+    for (let j = 0; j < cv.height; j++) for (let i = 0; i < cv.width; i++) { const sx = i + .5 - ox, sy = j + .5, x = (sx / 64 + sy / 32) / 2, y = (sy / 32 - sx / 64) / 2, borda = Math.min(x, y, w + M2 - x, d + M2 - y); if (borda < 0) continue; c.fillStyle = borda < .045 ? 'rgba(20,16,14,.14)' : 'rgba(20,16,14,.28)'; c.fillRect(i, j, 1, 1); }
+    return (sombras[k] = { cv, ox });
+  }
+  function desenha(g, m) {
+    if (!img) { img = new Image(); img.src = 'data:image/png;base64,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'; }
+    if (!img.complete || !img.naturalWidth) return;
+    if (!esp) { esp = document.createElement('canvas'); esp.width = img.naturalWidth; esp.height = img.naturalHeight; const e = esp.getContext('2d'); e.translate(esp.width, 0); e.scale(-1, 1); e.drawImage(img, 0, 0); }
+    const espelho = !((m.vira || 0) % 2), x = Math.round((m.x - m.y) * 64 + M * 64), y = Math.round((m.x + m.y) * 32);
+    const s = sombra(m.w, m.d); g.drawImage(s.cv, x - s.ox, y);
+    g.drawImage(espelho ? esp : img, x - (espelho ? img.naturalWidth - OX : OX), y - OY);
+  }
+  return { desenha, tam, ALTURA };
+})();

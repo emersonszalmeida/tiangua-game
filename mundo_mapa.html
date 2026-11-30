@@ -48,11 +48,11 @@ canvas{position:fixed;inset:0;image-rendering:pixelated}
 <div id="hora" style="margin-top:6px;font-size:13px;color:#ddd"></div><div id="grana"></div><div id="obj"></div>
 <button id="novo">Novo jogo</button>
 </div>
-<div id="dlg" style="display:none"><div id="dq"></div><div id="dt"></div><div id="dops"></div><div id="dc">E · continuar</div></div>
+<div id="dlg" style="display:none"><div id="dq"></div><div id="dt"></div><div id="dops"></div><div id="dc">Clique · continuar</div></div>
 <div id="inv"></div><div id="dica" style="display:none"></div><div id="aviso"></div>
 <div id="morte" style="display:none">Você morreu<small>aperte R para recomeçar</small></div>
 <div id="painel"></div>
-<script src="tiangua_mapa/ruas_mapa.js"></script><script src="tiangua_mapa/asfalto_tex.js"></script><script src="tiangua_mapa/mapa_chao.js"></script><script src="mundo_mapa_terreno.js"></script><script src="mundo_mapa_carros.js"></script><script src="casa_layout.js"></script><script src="mundo_mapa_editor.js"></script>
+<script src="tiangua_mapa/ruas_mapa.js"></script><script src="tiangua_mapa/asfalto_tex.js"></script><script src="tiangua_mapa/mapa_chao.js"></script><script src="mundo_mapa_terreno.js"></script><script src="mundo_mapa_carros.js"></script><script src="casa_layout.js"></script><script src="mundo_mapa_editor.js"></script><script src="mundo_mapa_portao.js"></script><script src="mundo_mapa_cama.js"></script><script src="mundo_mapa_deitar_folha.js"></script><script src="mundo_mapa_deitar.js"></script><script src="mundo_mapa_roupeiro.js"></script><script src="mundo_mapa_bancada.js"></script><script src="mundo_mapa_comoda.js"></script><script src="mundo_mapa_geladeira.js"></script><script src="mundo_mapa_pilha.js"></script><script src="mundo_mapa_caixa.js"></script><script src="mundo_mapa_banheiro.js"></script><script src="mundo_mapa_telhado.js"></script><script src="mundo_mapa_sombra_dados.js"></script><script src="mundo_mapa_sombra.js"></script>
 <script src="animacao3d/sprites_manifest.js"></script><script>/* personagem: as folhas do modelo 3D (animacao3d/sprites_manifest.js) quando existem; sem elas (pasta animacao3d não enviada ao git) usa o personagem ANTIGO (sprites7/idles/personagem.js) para o jogo abrir mesmo assim, sem as animações de luta */ document.write(typeof SPRITES !== 'undefined' ? '<script src="sprites_jogo.js"><\/script><script src="personagem_sheet.js"><\/script>' : '<script src="sprites7.js"><\/script><script src="idles.js"><\/script><script src="personagem.js"><\/script><script src="sprites_jogo.js"><\/script><script src="personagem_reserva.js"><\/script>');</script><script src="terreno_dados.js"></script><script src="decoracao_dados.js"></script><script src="arvore_dados.js"></script><script src="paredes.js?v=11"></script><script src="cantos_dados.js?v=1"></script><script src="casa_pecas_dados.js?v=40"></script>
 <script>
 const MATS = {
@@ -120,12 +120,12 @@ function recalcParedes() {
     const cfg = CFG_CANTO[['D', 'L', 'R', 'U'].filter(f => q[f]).join('')];   // situação do vértice → peça única desenhada pelo dono (cantos_dados.js); sem peça = nada além das paredes
     if (cfg && typeof CANTOS !== 'undefined' && CANTOS[cfg]) postes.push({ x: q.x, y: q.y, cfg, alta: !!q.alto }); }
 }
-const bateParede = (x, y) => rectsP.some(([a, b, c, d]) => x + RP > a && x - RP < c && y + RP > b && y - RP < d) || bateMovel(x, y);
+const bateParede = (x, y) => rectsP.some(([a, b, c, d]) => x + RP > a && x - RP < c && y + RP > b && y - RP < d) || bateMovel(x, y) || BATE_PORTAO(x, y);
 // itens de desenho da casa (ordenados junto com árvores e personagem): a parede passa na frente do personagem só quando ele está atrás do plano dela
 // sala do personagem: células com piso ligadas entre si sem parede na aresta (porta também separa); null se ele não está sobre piso
 function salaDoPersonagem() {
   const c0x = Math.floor(hx), c0y = Math.floor(hy); if (!pisos.has(c0x + ',' + c0y)) return null; const DEN = window.DENTRO && window.DENTRO.size ? window.DENTRO : null; if (DEN && !DEN.has(c0x + ',' + c0y)) return null;
-  const m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila = [[c0x, c0y]];
+  const m = new Set(paredesLuz().map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila = [[c0x, c0y]];
   const passa = (cx, cy, dx, dy) => !(dx === 1 ? m.has('y|' + (cx + 1) + '|' + cy) : dx === -1 ? m.has('y|' + cx + '|' + cy) : dy === 1 ? m.has('x|' + (cy + 1) + '|' + cx) : m.has('x|' + cy + '|' + cx));
   let aberta = false;   // alguma aresta sem parede levando a uma célula SEM piso (ou fora do mapa): não é uma sala fechada, então nada é cortado
   while (fila.length) { const [cx, cy] = fila.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (cx + dx) + ',' + (cy + dy); if (!passa(cx, cy, dx, dy)) continue; if (!pisos.has(k) || (DEN && !DEN.has(k))) { if (!DEN) aberta = true; continue; } if (!sala.has(k)) { sala.add(k); fila.push([cx + dx, cy + dy]); } } }
@@ -296,7 +296,7 @@ const resize = () => { cv.width = innerWidth; cv.height = innerHeight; ctx.image
 const VISIVEIS = ['grama_baixa', 'terra_nova'];
 let larg = 1, inicio = null, snap = null;   // pincel (1x1, 2x2, 3x3), inicio do traco e copia do mapa para a linha reta
 const atualizaUi = () => {
-  ui.innerHTML = 'WASD / setas: andar · Shift: liga/desliga correr · E: pegar · 1-8: usar item · roda: zoom';
+  ui.innerHTML = 'WASD / setas: andar · Shift: liga/desliga correr · Clique: interagir e socar · E: carro · 1-8: usar item · roda: zoom';
   const pn = document.getElementById('painel'); pn.style.display = editar ? '' : 'none'; if (!editar) return;
   const bt = (t, id, img, nome) => '<button data-t="' + t + '" data-id="' + id + '" class="' + (ferr.t === t && ferr.id === id ? 'on' : '') + '"><img src="' + img + '">' + nome + '</button>';
   pn.innerHTML = '<h4>Chão (teclas 1 e 2)</h4><div class="g">' + VISIVEIS.map(m => bt('chao', m, MATS[m].icone, MATS[m].nome || m)).join('') + '</div>' +
@@ -439,7 +439,7 @@ function aviso(t) { const a = el('aviso'); a.textContent = t; a.style.opacity = 
 function salva() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ vida: J.vida, grana: J.grana, divida: J.divida, t: J.t, inv: J.inv, pegos: J.pegos, q: J.q, f: J.f, hx, hy, morto: J.morto })); } catch (e) { } }
 function carrega() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!s) return; Object.assign(J, { vida: s.vida, grana: s.grana || 0, divida: typeof s.divida === 'number' ? s.divida : 480, t: typeof s.t === 'number' ? s.t : T_INICIO, inv: s.inv || [], pegos: s.pegos || {}, q: s.q || 'inicio', f: s.f || {}, morto: !!s.morto }); if (typeof s.hx === 'number') { hx = s.hx; hy = s.hy; } } catch (e) { } }
 function novoJogo() { if (typeof LUTA !== 'undefined') { LUTA.limpa(); CARROT.reinicia(); PERS.revive(P); P.combT0 = 0; } try { localStorage.removeItem(SAVE_KEY); } catch (e) { } Object.assign(J, { vida: 100, grana: 0, divida: 480, t: T_INICIO, inv: [], pegos: {}, morto: false, q: 'inicio', f: {} }); hx = SPAWN.x; hy = SPAWN.y; salva(); desenhaHud(true); iniciaCena(); }
-function itemPerto() { let b = null, bd = .9; for (const it of ITENS_MUNDO) { if (J.pegos[it.id]) continue; const d = Math.hypot(hx - it.x, hy - it.y); if (d < bd) { bd = d; b = it; } } return b; }
+function itemPerto() { let b = null, bd = .6; for (const it of ITENS_MUNDO) { if (J.pegos[it.id]) continue; const d = Math.hypot(hx - it.x, hy - it.y); if (d < bd) { bd = d; b = it; } } return b; }
 function pegar() {
   if (J.morto) return; const it = itemPerto(); if (!it) return;
   let s = J.inv.find(q => q.t === it.t && q.n < PILHA); if (!s) { if (J.inv.length >= SLOTS) { aviso('Mochila cheia'); return; } s = { t: it.t, n: 0 }; J.inv.push(s); }
@@ -453,13 +453,13 @@ function usa(i) {
 }
 let hudSig = '';
 function desenhaHud(forca) {
-  const f = Math.round, p = itemPerto(), ia = !p && typeof interPerto === 'function' ? interPerto() : null, rot = typeof CARROT !== 'undefined' && CARROT.ocupado() ? CARROT.rotulo() : p ? 'Pegar ' + ITENS[p.t].nome : ia ? ia.rot : typeof CARROT !== 'undefined' ? CARROT.rotulo() : '', obj = typeof objetivo === 'function' ? objetivo() : '';
+  const f = Math.round, p = itemPerto(), ia = !p && typeof interPerto === 'function' ? interPerto() : null, rot = (typeof CLIQUE !== 'undefined' && CLIQUE.sobre()) || (DEITAR.ativo() ? DEITAR.rotulo() : typeof CARROT !== 'undefined' && CARROT.ocupado() ? (PORTAO.rotuloCarro() || CARROT.rotulo()) : p ? 'Pegar ' + ITENS[p.t].nome : ia ? ia.rot : typeof CARROT !== 'undefined' ? CARROT.rotulo() : ''), obj = typeof objetivo === 'function' ? objetivo() : '';
   const hrs = typeof horaTxt === 'function' ? horaTxt() : '', sig = [f(J.vida), J.grana, J.divida, hrs, J.morto, JSON.stringify(J.inv), rot, obj, !!J.f.aviso, typeof D !== 'undefined' && D.ativo].join('|'); if (!forca && sig === hudSig) return; hudSig = sig;
   el('b_vida').style.width = Math.max(0, J.vida) + '%'; el('t_vida').textContent = f(J.vida); el('r_vida').className = 'barra' + (J.vida < 25 ? ' baixo' : '');
   el('grana').textContent = 'R$ ' + J.grana + (J.f.aviso ? '  ·  dívida R$ ' + J.divida : ''); el('hora').textContent = hrs; el('obj').textContent = obj;
   el('inv').innerHTML = Array.from({ length: SLOTS }, (_, i) => { const s = J.inv[i]; return '<div class="slot' + (s ? ' cheio' : '') + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span>' + (s ? '<img src="' + icone(s.t).url + '" style="width:' + icone(s.t).width * 3 + 'px"><span class="q">' + (s.n > 1 ? s.n : '') + '</span>' : '') + '</div>'; }).join('');
   el('inv').querySelectorAll('.slot').forEach(e => e.onclick = () => usa(+e.dataset.i));
-  const dlgAberto = typeof D !== 'undefined' && D.ativo; el('dica').style.display = rot && !J.morto && !dlgAberto ? '' : 'none'; el('dica').textContent = 'E · ' + rot;
+  const dlgAberto = typeof D !== 'undefined' && D.ativo; el('dica').style.display = rot && !J.morto && !dlgAberto ? '' : 'none'; el('dica').textContent = (typeof CARROT !== 'undefined' && rot === CARROT.rotulo() ? 'E · ' : 'Clique · ') + rot;
   el('morte').style.display = J.morto ? '' : 'none';
 }
 let tSave = 0;
@@ -596,7 +596,7 @@ const ret = (g, cor, x, y, w = 1, h = 1) => { g.fillStyle = cor; g.fillRect(Math
 const lin = (g, cor, p, q) => { const n = Math.max(Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])) || 1; for (let i = 0; i <= n; i++) ret(g, cor, p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n); };
 // móvel = vários blocos desenhados na ordem dada, tudo com uma só profundidade; x,y = canto de trás; w,d = área que bloqueia
 function movel(def) { const m = Object.assign({ bloq: true, partes: [] }, def); MOVEIS.push(m); return m; }
-function desenhaMovel(m) { for (const p of m.partes) { p.cv = p.cv || caixaCanvas(p.w, p.d, p.h, p.z0 || 0, p.cores, p.det); const X = sxm(m.x + (p.dx || 0), m.y + (p.dy || 0)), Y = sym(m.x + (p.dx || 0), m.y + (p.dy || 0)); ctx.drawImage(p.cv.c, Math.round(X - p.cv.ox), Math.round(Y - p.cv.oy)); } }
+function desenhaMovel(m) { if (m.cama) return CAMA.desenha(ctx, m); if (m.arte) return m.arte.desenha(ctx, m); for (const p of m.partes) { p.cv = p.cv || caixaCanvas(p.w, p.d, p.h, p.z0 || 0, p.cores, p.det); const X = sxm(m.x + (p.dx || 0), m.y + (p.dy || 0)), Y = sym(m.x + (p.dx || 0), m.y + (p.dy || 0)); ctx.drawImage(p.cv.c, Math.round(X - p.cv.ox), Math.round(Y - p.cv.oy)); } }
 const dMovel = m => { const base = m.x + m.y + (m.w + m.d) / 2; if (hx > m.x - 1.3 && hx < m.x + m.w + 1.3 && hy > m.y - 1.3 && hy < m.y + m.d + 1.3) return (hx >= m.x + m.w || hy >= m.y + m.d) ? hx + hy - .01 : hx + hy + .01; return base; };
 const bateMovel = (x, y) => MOVEIS.some(m => m.bloq && (!m.ativo || m.ativo()) && x + RP > m.x && x - RP < m.x + m.w && y + RP > m.y && y - RP < m.y + m.d);
 // ---- personagens (o mesmo boneco do jogador, com a camiseta pintada de outra cor) ----
@@ -626,14 +626,14 @@ function luzDoDia() { const h = (J.t / 60) % 24; return h < 5 || h >= 20 ? 0 : h
 function dorme() {
   const h = (J.t / 60) % 24;
   if (h >= 6 && h < 20) return dlgSeq([['', 'Ainda é dia. Dormir agora só faz o prazo andar sem o dinheiro entrar.']]);
-  dlg('', 'Dormir até as 6h da manhã? O relógio avança e o prazo de sexta chega mais perto.', [{ t: 'Dormir', f: () => { const dia = Math.floor(J.t / 1440); J.t = (h < 6 ? dia : dia + 1) * 1440 + 6 * 60; J.vida = 100; fecha(); dlgSeq([['', 'Você apaga no colchão fino. Quando abre os olhos, já é manhã, ' + horaTxt() + '.']]); } }, { t: 'Ainda não', f: () => { } }]);
+  dlg('', 'Dormir até as 6h da manhã? O relógio avança e o prazo de sexta chega mais perto.', [{ t: 'Dormir', f: () => { fecha(); DEITAR.dormir(null, () => { const d = Math.floor(J.t / 1440); J.t = (h < 6 ? d : d + 1) * 1440 + 6 * 60; J.vida = 100; }, () => dlgSeq([['', 'Você apaga na cama. Quando abre os olhos, já é manhã, ' + horaTxt() + '.']])); } }, { t: 'Ainda não', f: () => { } }]);
 }
 // ---- itens e interação ----
 const temItem = t => J.inv.some(q => q.t === t);
 function daItem(t) { let s = J.inv.find(q => q.t === t && q.n < PILHA); if (!s) { if (J.inv.length >= SLOTS) { aviso('Mochila cheia'); return false; } s = { t, n: 0 }; J.inv.push(s); } s.n++; desenhaHud(true); salva(); return true; }
 function tiraItem(t) { const i = J.inv.findIndex(q => q.t === t); if (i < 0) return; if (--J.inv[i].n <= 0) J.inv.splice(i, 1); desenhaHud(true); salva(); }
-function interPerto() { let b = null, bd = 1e9; for (const a of INTER) { if (a.ativo && !a.ativo()) continue; const d = Math.hypot(hx - a.x, hy - a.y); if (d < a.r && d < bd) { bd = d; b = a; } } return b; }
-function interagir() { if (window.EDITA) return; if (D.ativo) { avanca(); return; } if (J.morto) return; if (CARROT.ocupado()) { CARROT.interage(); return; } if (itemPerto()) { pegar(); return; } const a = interPerto(); if (a) a.f(); else CARROT.interage(); }
+function interPerto() { let b = null, bd = 1e9; for (const a of INTER) { if (a.ativo && !a.ativo()) continue; const d = alcanceDe(a); if (d !== null && d < bd) { bd = d; b = a; } } return b; }
+function interagir() { if (window.EDITA) return; if (D.ativo) { avanca(); return; } if (J.morto) return; if (DEITAR.interage()) return; if (CARROT.ocupado()) { if (PORTAO.doCarro()) return; CARROT.interage(); return; } if (itemPerto()) { pegar(); return; } const a = interPerto(); if (a) a.f(); else CARROT.interage(); }
 const texto = (...linhas) => () => dlgSeq(linhas.map(t => ['', t]));
 function objetivo() { const f = J.f; if (J.q === 'corre') return 'Entregar a caixa de peças ao Seu Valdir: fim da rua lateral (sul), depois a estrada leste. Use o carro do Tadeu (na rua, em frente ao portão)'; if (f.z === 'ir') return 'Pegar o módulo no pátio da zona industrial (sul, a oeste da rua lateral), sem ser visto'; if (f.z === 'volta') return 'Levar o módulo ao Tadeu, sem ser visto'; if (f.rec === 'ir') return 'Levar o envelope do Tadeu à Dona Neide (mercadinho)'; if (f.rec === 'volta') return 'Voltar ao Tadeu com a resposta da Dona Neide'; if (f.b === 'buscar') return 'Buscar uma bateria usada com o Seu Zeca (ferro-velho, do outro lado da rua lateral)'; if (f.b === 'volta') return 'Levar a bateria ao Tadeu: R$ 55 até ' + horaDe(f.bIni + 60) + ', R$ 45 até ' + horaDe(f.bIni + 120); if (f.n === 'cobrar') return 'Cobrar o fiado de R$ 60 do Seu Osmar (casa ao sul da rua)'; if (f.n === 'volta') return 'Voltar ao mercadinho e acertar com a Dona Neide'; if (J.q === 'fim' && J.f.carro && !J.f.carroOk) return 'Devolver o carro do Tadeu na rua em frente ao portão da oficina';
   if (J.q === 'fim') return J.divida > 0 ? 'Juntar o dinheiro do aluguel: serviços do Tadeu e da Dona Neide' : 'Aluguel em dia'; if (f.corre === 'recusou') return 'Procurar outro jeito de se virar na rua'; if (f.tadeu) return 'Resolver com o Tadeu'; return f.rua ? 'Falar com o Tadeu, na oficina' : 'Olhar o quarto, pegar o que for útil e sair pela oficina'; }
@@ -645,7 +645,7 @@ function bancadaQuarto() {
   if (!f.din) { ops.push({ t: 'Pegar as moedas e cédulas amassadas', f: () => { f.din = 1; J.grana += 37; aviso('+ R$ 37'); desenhaHud(true); bancadaQuarto(); } }); resta.push('moedas e cédulas amassadas'); }
   ops.push({ t: 'Ler o caderno de anotações', f: () => dlgSeq([['', 'Rabiscos de rotas pela cidade baixa. Uma lista de nomes, quase todos riscados: Beto, Dona Neide, Marcão.'], ['', 'Só um nome está circulado: Tadeu.']], bancadaQuarto) });
   ops.push({ t: 'Sair', f: () => { } });
-  dlg('', 'Na bancada: ' + (resta.length ? resta.join(', ') + ', ' : '') + 'o caderno de anotações e o carregador do comunicador, com o fio descascado.' + (f.din ? '' : ' Dá uns R$ 37, contando tudo.'), ops);
+  dlg('', 'Na cômoda: ' + (resta.length ? resta.join(', ') + ', ' : '') + 'o caderno de anotações e o carregador do comunicador, com o fio descascado.' + (f.din ? '' : ' Dá uns R$ 37, contando tudo.'), ops);
 }
 // ---- Tadeu e o primeiro corre ----
 function repasse(v) { J.grana -= v; J.divida = Math.max(0, J.divida - v); desenhaHud(true); salva(); if (J.divida <= 0) { J.f.quitou = 1; dlgSeq([['Tadeu', J.f.seco ? 'Tá. Agora sim, a gente tá quite. Mas eu não esqueci.' : 'Fechou. O dono do galpão não enche mais o saco. Valeu, de verdade.']]); } else dlgSeq([['Tadeu', 'Anotado. Ainda faltam R$ ' + J.divida + '.' + (J.f.seco ? ' Continua mostrando serviço.' : '')]]); }
@@ -890,33 +890,44 @@ function montaMoveis() {
   MOVEIS = []; INTER = []; LUZES = [];
   const liga = (m, x, y, r, rot, f, ativo) => INTER.push({ x, y, r, rot, f, ativo, m });
   // quarto
-  const colchao = movel({ x: 5.15, y: 11.35, w: .9, d: 1.5, partes: [{ w: .9, d: 1.5, h: 8, cores: ['#a8a59e', '#898680', '#6e6c67'], det: (g, pr, o) => { ret(g, '#cfc8b8', ...pr(.12, .12, o.zt), 1, 1); for (let b = .1; b < .5; b += .05) lin(g, '#d9d3c4', pr(.15, b, o.zt), pr(.8, b, o.zt)); lin(g, '#7e7a70', pr(.1, .95, o.zt), pr(.7, 1.05, o.zt)); lin(g, '#7e7a70', pr(.2, 1.25, o.zt), pr(.8, 1.2, o.zt)); } }] });
-  liga(colchao, 5.75, 11.9, 1.5, 'Descansar no colchão', () => dlg('', 'Um colchão fino no chão. O lençol ainda guarda a forma de quem dormiu mal.', [{ t: 'Dormir (pula a noite até as 6h)', f: dorme }, { t: 'Deixar pra lá', f: () => { } }]));
-  const banc = movel({ x: 6.15, y: 10.15, w: 1.7, d: .7, partes: [{ w: 1.7, d: .7, h: 30, cores: COR.madeira, det: (g, pr, o) => { lin(g, '#aeb2b8', pr(.15, .35, o.zt), pr(.7, .3, o.zt)); lin(g, '#d9d9de', pr(.18, .33, o.zt), pr(.5, .3, o.zt)); ret(g, '#e8c14a', ...pr(1.0, .4, o.zt), 2, 1); ret(g, '#e8c14a', ...pr(1.08, .45, o.zt), 2, 1); ret(g, '#cfc8a8', ...pr(1.1, .3, o.zt), 3, 1); lin(g, '#e7e3d8', pr(1.35, .15, o.zt), pr(1.55, .2, o.zt)); lin(g, '#1c1c20', pr(.1, .55, o.zt), pr(.9, .6, o.zt)); } }] });
-  liga(banc, 7.0, 10.9, 1.5, 'Mexer na bancada', bancadaQuarto);
-  const aviso1 = movel({ x: 5.3, y: 10.1, w: .6, d: .05, bloq: false, partes: [{ w: .6, d: .05, h: 20, z0: 38, cores: ['#e6e0cc', '#d4cdb4', '#bdb69d'], det: (g, pr, o) => { for (let k = 0; k < 4; k++) lin(g, '#55504a', pr(.06, .05, o.zt - 4 - k * 3), pr(.5, .05, o.zt - 4 - k * 3)); lin(g, '#c8332b', pr(.06, .05, o.zt - 16), pr(.5, .05, o.zt - 16)); } }] });
-  liga(aviso1, 5.6, 10.7, 1.4, 'Ler o aviso na parede', () => dlgSeq([['', 'AVISO DE COBRANÇA. Oficina e quarto dos fundos: 3 meses em atraso. Total devido: R$ 480. Prazo: sexta-feira.'], ['', 'O nome do Tadeu está no papel. O valor está sublinhado em vermelho, duas vezes.'], ['', 'O proprietário nunca consertou a goteira, mas cobra o aluguel inteiro. Se a sua parte não vier, a conta cai toda nas costas do Tadeu.']], () => { J.f.aviso = 1; desenhaHud(true); }));
-  const balde = movel({ x: 7.35, y: 11.0, w: .4, d: .4, partes: [{ w: .4, d: .4, h: 16, cores: COR.balde, det: (g, pr, o) => { ret(g, '#2a3b4a', ...pr(.08, .08, o.zt), 18, 8); ret(g, '#6fa3c4', ...pr(.12, .2, o.zt), 6, 1); } }] });
+  const colchao = movel({ x: 5.15, y: 11.35, w: CAMA.tam(0)[0], d: CAMA.tam(0)[1], cama: true, vira: 0, altura: CAMA.ALTURA, partes: [] });
+  liga(colchao, 5.45, 11.65, 1.15, 'Descansar na cama', () => dlg('', 'A cama de madeira. O lençol ainda guarda a forma de quem dormiu mal.', [{ t: 'Dormir (pula a noite até as 6h)', f: dorme }, { t: 'Deitar um pouco', f: () => DEITAR.deitar(colchao) }, { t: 'Deixar pra lá', f: () => { } }]));
+  const banc = movel({ x: 6.15, y: 10.15, w: COMODA.tam(0)[0], d: COMODA.tam(0)[1], arte: COMODA, vira: 0, salvoComo: 'Mexer na bancada', nome: 'Cômoda', altura: COMODA.ALTURA, partes: [] });
+  liga(banc, 6.6, 10.35, 1.1, 'Mexer na cômoda', bancadaQuarto);
+  const aviso1 = movel({ x: 5.3, y: 10.1, w: .25, d: .05, bloq: false, partes: [{ w: .25, d: .05, h: 13, z0: 42, cores: ['#e6e0cc', '#d4cdb4', '#bdb69d'], det: (g, pr, o) => { for (let k = 0; k < 3; k++) lin(g, '#55504a', pr(.04, .05, o.zt - 3 - k * 2.5), pr(.21, .05, o.zt - 3 - k * 2.5)); lin(g, '#c8332b', pr(.04, .05, o.zt - 10.5), pr(.21, .05, o.zt - 10.5)); } }] });
+  liga(aviso1, 5.43, 10.7, 1.4, 'Ler o aviso na parede', () => dlgSeq([['', 'AVISO DE COBRANÇA. Oficina e quarto dos fundos: 3 meses em atraso. Total devido: R$ 480. Prazo: sexta-feira.'], ['', 'O nome do Tadeu está no papel. O valor está sublinhado em vermelho, duas vezes.'], ['', 'O proprietário nunca consertou a goteira, mas cobra o aluguel inteiro. Se a sua parte não vier, a conta cai toda nas costas do Tadeu.']], () => { J.f.aviso = 1; desenhaHud(true); }));
+  const balde = movel({ excluido: true, x: 7.35, y: 11.0, w: .4, d: .4, partes: [{ w: .4, d: .4, h: 16, cores: COR.balde, det: (g, pr, o) => { ret(g, '#2a3b4a', ...pr(.08, .08, o.zt), 18, 8); ret(g, '#6fa3c4', ...pr(.12, .2, o.zt), 6, 1); } }] });
   liga(balde, 7.55, 11.2, 1.3, 'Olhar o balde', texto('O balde já está quase cheio. A goteira começou no mês passado e o dono do imóvel nunca apareceu.'));
   LUZES.push({ x: 6.8, y: 11.7, z: 90, r: 380, pisca: true });   // quarto: r 380 enche o cômodo todo por igual (dono, 2026-11-29; antes 230 = mancha só perto da lâmpada)
   LUZES.push({ x: 12.5, y: 12.0, z: 90, r: 480 });   // oficina (maior que o quarto: r 480 cobre a oficina toda) (dono, 2026-11-29): a mesma luz do quarto, sem piscar; posição já no mapa grande (no editor F2 é a "Luz 2", dá para mover)
   // oficina
-  const gel = movel({ x: 8.3, y: 10.15, w: .8, d: .8, partes: [{ w: .8, d: .8, h: 66, cores: COR.branco, det: (g, pr, o) => { lin(g, '#6b6e68', pr(.8, .65, o.zt - 8), pr(.8, .65, o.zt - 22)); lin(g, '#6b6e68', pr(.65, .8, o.zt - 8), pr(.65, .8, o.zt - 22)); } }] });
-  liga(gel, 8.7, 11.2, 1.4, 'Olhar a geladeira', texto('A geladeira velha zumbe sem parar. Dentro: meia garrafa d\'água e um pote sem tampa. Nada que dê pra vender.'));
+  const gel = movel({ x: 8.3, y: 10.15, w: GELADEIRA.tam(0)[0], d: GELADEIRA.tam(0)[1], arte: GELADEIRA, vira: 0, altura: GELADEIRA.ALTURA, partes: [] });
+  liga(gel, 8.85, 10.3, 1.15, 'Olhar a geladeira', texto('A geladeira velha zumbe sem parar. Dentro: meia garrafa d\'água e um pote sem tampa. Nada que dê pra vender.'));
   const carro = { x: 10.65, y: 12.15, w: .9, d: 1.9, bloq: true, npc: true, carro: true, dir: 14, get dd() { return this.x + this.y + (this.w + this.d) / 2 + .15; }, desenha: now => CARRO_VERM.desenha(ctx, carro.x + carro.w / 2, carro.y + carro.d / 2, carro.dir) }; MOVEIS.push(carro);   // carro de cliente (vermelho), virado ao longo da oficina
   liga(carro, 11.1, 13.1, 2.4, 'Olhar o carro', texto('Um carro de cliente, parado há semanas esperando uma peça que nunca chega. A lataria está fria.'));
-  const cx1 = movel({ x: 14.0, y: 10.2, w: .9, d: .9, partes: [{ w: .9, d: .9, h: 26, cores: COR.caixa }, { dx: .15, dy: .15, w: .6, d: .6, h: 18, z0: 26, cores: ['#b8905a', '#9a7348', '#7c5b38'] }] });
-  const cx2 = movel({ x: 13.0, y: 10.25, w: .6, d: .6, partes: [{ w: .6, d: .6, h: 20, cores: COR.caixa }] });
-  liga(cx1, 14.0, 11.5, 1.6, 'Olhar as caixas', texto('Caixas de peças, todas etiquetadas. Nenhuma é sua.'));
-  const bt = movel({ x: 13.8, y: 15.1, w: 1.8, d: .75, partes: [{ w: 1.8, d: .75, h: 30, cores: COR.madeira, det: (g, pr, o) => { ret(g, '#d9d9de', ...pr(.3, .3, o.zt), 5, 1); } }, { dx: 1.2, dy: .2, w: .35, d: .22, h: 12, z0: 30, cores: ['#4a4f47', '#383c36', '#2b2e2a'], det: (g, pr, o) => { lin(g, '#9a9aa2', pr(.3, .1, o.zt), pr(.3, .1, o.zt + 14)); ret(g, '#d8a04a', ...pr(.1, .22, o.zt - 4), 2, 2); } }] });
-  liga(bt, 14.7, 14.5, 1.7, 'Ouvir o rádio', texto('O rádio de bancada chia baixo, entre duas estações. De vez em quando sai um pedaço de notícia sobre a "taxa de circulação" dos distritos altos.'), () => !tadeuPerto());
+  const cx1 = movel({ x: 14.0, y: 10.2, w: PILHA_CAIXAS.tam(1)[0], d: PILHA_CAIXAS.tam(1)[1], arte: PILHA_CAIXAS, vira: 1, altura: PILHA_CAIXAS.ALTURA, partes: [] });
+  const cx2 = movel({ x: 13.0, y: 10.25, w: CAIXA_SOLTA.tam(1)[0], d: CAIXA_SOLTA.tam(1)[1], arte: CAIXA_SOLTA, vira: 1, nome: 'Caixa', altura: CAIXA_SOLTA.ALTURA, partes: [] });
+  liga(cx1, 14.25, 10.75, 1.2, 'Olhar as caixas', texto('Caixas de peças, todas etiquetadas. Nenhuma é sua.'));
+  const bt = movel({ x: 13.8, y: 15.1, w: BANCADA.tam(1)[0], d: BANCADA.tam(1)[1], arte: BANCADA, vira: 1, altura: BANCADA.ALTURA, partes: [] });
+  liga(bt, 14.2, 15.65, 1.3, 'Ouvir o rádio', texto('O rádio de bancada chia baixo, entre duas estações. De vez em quando sai um pedaço de notícia sobre a "taxa de circulação" dos distritos altos.'), () => !tadeuPerto());
   // Tadeu
   const tad = { x: 15.35, y: 14.45, w: .5, d: .5, bloq: true, npc: true, desenha: now => desenhaNpc('tadeu', tad.x + .25, tad.y + .25, [hexRgb('#c27a3a'), hexRgb('#6b4021'), hexRgb('#97602f')], now) }; MOVEIS.push(tad); TAD = tad;
   liga(tad, 15.6, 14.7, 1.7, 'Falar com o Tadeu', falaTadeu);
+  movel({ x: 11.2, y: 14.07, w: ROUPEIRO.tam(1)[0], d: ROUPEIRO.tam(1)[1], arte: ROUPEIRO, vira: 1, nome: 'Guarda-roupa', altura: ROUPEIRO.ALTURA, partes: [] });
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.piso.tam(1)[0], d: BANHEIRO.piso.tam(1)[1], arte: BANHEIRO.piso, vira: 1, chao: true, ladrilho: true, bloq: false, banheiro: [0,0], nome: 'Piso do banheiro', altura: BANHEIRO.piso.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.tapete.tam(1)[0], d: BANHEIRO.tapete.tam(1)[1], arte: BANHEIRO.tapete, vira: 1, chao: true, bloq: false, banheiro: [0.45,0.6], nome: 'Tapete', altura: BANHEIRO.tapete.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.toalha.tam(1)[0], d: BANHEIRO.toalha.tam(1)[1], arte: BANHEIRO.toalha, vira: 1, chao: true, bloq: false, banheiro: [0.95,0.55], nome: 'Toalha caída', altura: BANHEIRO.toalha.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.chuveiro.tam(1)[0], d: BANHEIRO.chuveiro.tam(1)[1], arte: BANHEIRO.chuveiro, vira: 1, banheiro: [0.07,0.07], nome: 'Chuveiro', altura: BANHEIRO.chuveiro.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.pia.tam(0)[0], d: BANHEIRO.pia.tam(0)[1], arte: BANHEIRO.pia, vira: 0, banheiro: [0.07,0.6], nome: 'Pia', altura: BANHEIRO.pia.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.espelho.tam(0)[0], d: BANHEIRO.espelho.tam(0)[1], arte: BANHEIRO.espelho, vira: 0, bloq: false, banheiro: [0,0.63], nome: 'Espelho', altura: BANHEIRO.espelho.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.armario.tam(1)[0], d: BANHEIRO.armario.tam(1)[1], arte: BANHEIRO.armario, vira: 1, bloq: false, banheiro: [0.62,0], nome: 'Armário de remédios', altura: BANHEIRO.armario.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.vaso.tam(1)[0], d: BANHEIRO.vaso.tam(1)[1], arte: BANHEIRO.vaso, vira: 1, banheiro: [0.62,0.07], nome: 'Vaso sanitário', altura: BANHEIRO.vaso.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
+  { const m = movel({ x: 0, y: 0, w: BANHEIRO.lixeira.tam(1)[0], d: BANHEIRO.lixeira.tam(1)[1], arte: BANHEIRO.lixeira, vira: 1, banheiro: [1.05,0.12], nome: 'Lixeira', altura: BANHEIRO.lixeira.ALTURA, partes: [] }); m.ativo = () => !!m.posto; }
 }
 function itensCena(now) {
   const out = [];
-  for (const m of MOVEIS) { if (m.ativo && !m.ativo()) continue; if (m.npc) out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), f: () => m.desenha(now) }); else out.push({ d: ajustaMuro(m, dMovel(m)), f: () => desenhaMovel(m) }); }
+  for (const m of MOVEIS) { if ((m.ativo && !m.ativo()) || m.chao) continue; if (m.npc) out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), movel: m, f: () => m.desenha(now) }); else out.push({ d: ajustaMuro(m, dMovel(m)), movel: m, f: () => desenhaMovel(m) }); }
+  out.push(...PORTAO.itens(now));
   if (window.EDITA) out.push(...CASA_EDIT.overlay());
   return out;
 }
@@ -927,12 +938,14 @@ function ambiente(now) {
   // LUZ POR LUGAR (dono, 2026-11-29: "da oficina para a rua a tela fica clara"): antes a tela inteira escurecia pela posição do personagem (dentro = 55% do dia na tela toda).
   // Agora a rua tem sempre a luz do dia e o piso de dentro da casa (marcado no editor, F2) e as paredes vistas por dentro têm sempre 55%, esteja o personagem onde estiver.
   const sem = !(window.DENTRO && window.DENTRO.size) || typeof ESCURECE_DENTRO !== 'function';   // sem piso marcado: a regra antiga
-  dia += (luzDoDia() * (sem && !foraDeCasa() ? .55 : 1) - dia) * .03; const W = cv.width, H = cv.height, tt = d => (a, b) => Math.round(a + (b - a) * d), t = tt(dia), td = tt(sem ? dia : dia * .55);
+  dia += (luzDoDia() * (sem && !foraDeCasa() ? .55 : 1) - dia) * .03; const W = cv.width, H = cv.height, tt = d => (a, b) => Math.round(a + (b - a) * d), t = tt(dia), td = tt(sem ? dia : dia * LUZ_PORTA.dentro / 100);   // LUZ_PORTA.dentro: quanto da luz do dia chega dentro de casa (aba Luz do F2)
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(' + t(95, 225) + ',' + t(102, 225) + ',' + t(135, 232) + ')'; ctx.fillRect(0, 0, W, H);
   if (!sem) { const fr = (a, b) => Math.round(255 * td(a, b) / t(a, b)); ESCURECE_DENTRO(ctx, W, H, 'rgb(' + fr(95, 225) + ',' + fr(102, 225) + ',' + fr(135, 232) + ')'); }   // dentro: multiplica de novo pela diferença (dentro/fora)
+  window.AGORA_LUZ = now;   // o pisca de cada lâmpada neste quadro (a luz das outras entra pela porta quando ela apaga)
   const diaL = sem ? dia : dia * .55;   // as lâmpadas estão dentro de casa: a força delas segue a luz de dentro
-  ctx.globalCompositeOperation = 'lighter';
-  for (const L of LUZES) { const px = W / 2 + (sxm(L.x, L.y) - hsx) * K, py = H / 2 + (sym(L.x, L.y) - L.z - hsy) * K, r = L.r * K, f = L.pisca ? luzPisca(now) : 1, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,170,80,' + (.3 * f * (1 - diaL * .7)) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)'); LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, .3 * f * (1 - diaL * .7)); }
+  // A lâmpada CLAREIA a cor que já está ali ('color-dodge', multiplica o brilho) em vez de somar laranja por cima: o carro continua vermelho, a caixa marrom, o preto preto — só um leve tom quente (dono, 2026-11-30: "tá deixando tudo amarelado")
+  ctx.globalCompositeOperation = 'color-dodge';
+  for (const L of LUZES) { const px = W / 2 + (sxm(L.x, L.y) - hsx) * K, py = H / 2 + (sym(L.x, L.y) - L.z - hsy) * K, r = L.r * K, f = L.pisca ? luzPisca(now) : 1, forca = f * Math.max(0, 1 - diaL * 1.7), g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(132,120,102,' + forca + ')'); g.addColorStop(1, 'rgba(132,120,102,0)'); LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, forca); }
   ctx.restore();
 }
 // ---- mapa da cena ----
@@ -951,7 +964,7 @@ function geraCena01() {
   for (let n = 10; n <= 15; n++) par('y', 16, n, n === 13 ? 'door' : 'high');                  // portão leste (y = 13)
   paredes = [...pw.values()]; CASA_EDIT.carregaCasa(); recalcParedes();   // carregaCasa: se o dono refez a casa no editor (F2), usa a planta dele
   SPAWN = { x: 7.0, y: 11.55 };
-  montaMoveis(); CASA_EDIT.aplica(); SPAWN = CASA_EDIT.nascer(SPAWN); TERR.render();
+  montaMoveis(); CASA_EDIT.aplica(); SPAWN = CASA_EDIT.nascer(SPAWN); PORTAO.liga(); TERR.render();
 }
 function geraCena01Velha() {
   const rnd = rng(1123), longe = Array.from({ length: M }, () => Array(M).fill(true)), livre = Array.from({ length: M }, () => Array(M).fill(true)), pw = new Map();
@@ -1039,7 +1052,7 @@ if (q.has('demoporta')) {   // exemplo da porta animada: sala 3x3 (células 4..6
 function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'undefined') { requestAnimationFrame(frame); return; }
   const dt = Math.min(.05, (now - last) / 1000); last = now; jogoTick(dt);
   let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), run = (dx || dy) ? (CORRE_MOVEU = true, CORRE_ON) : (CORRE_MOVEU && (CORRE_ON = false, CORRE_MOVEU = false), false);
-  if (PERS.preso(P, now)) { dx = 0; dy = 0; run = false; } PERS.step(P, dx, dy, run, now);
+  if (DEITAR.passo(now, dx, dy)) { dx = 0; dy = 0; run = false; } else { if (PERS.preso(P, now)) { dx = 0; dy = 0; run = false; } PERS.step(P, dx, dy, run, now); }
   if (dx || dy) { const v = (run ? 190 : 110) * dt; // pixels de tela
     const sxv = dx / Math.hypot(dx, dy) * v, syv = dy / Math.hypot(dx, dy) * v * .5;
     const nx = hx + (sxv / 64 + syv / 32) / 2, ny = hy + (syv / 32 - sxv / 64) / 2; const livre = (x, y) => !objetos.some(o => bateArv(o, x, y)) && !bateParede(x, y) && !CARROT.bate(x, y); if (livre(nx, ny)) { hx = nx; hy = ny; } else if (livre(nx, hy)) hx = nx; else if (livre(hx, ny)) hy = ny; }
@@ -1053,7 +1066,7 @@ function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'unde
   for (const k of pisos) { const [px0, py0] = k.split(',').map(Number); ctx.drawImage(CASA.floorTile, (px0 - py0) * 64 + M * 64 - 64, (px0 + py0) * 32); }
   if (grade) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1 / K; ctx.beginPath(); for (let i = 0; i <= M; i++) { ctx.moveTo(M * 64 + i * 64, i * 32); ctx.lineTo(M * 64 + i * 64 - M * 64, i * 32 + M * 32); ctx.moveTo(M * 64 - i * 64, i * 32); ctx.lineTo(M * 64 - i * 64 + M * 64, i * 32 + M * 32); } ctx.stroke(); }
   const lista = objetos.map(o => OBJS[o.id].deco ? { d: o.x + o.y + (OBJS[o.id].pe ? (OBJS[o.id].pe.y0 - (OBJS[o.id].im.naturalHeight - 1)) * ESCD / 32 : 0), f: () => desenhaObj(ctx, o, Math.round((o.x - o.y) * 64 + M * 64), Math.round((o.x + o.y) * 32)) } : { d: o.x + o.y + 1 + ((OBJS[o.id].pe ? OBJS[o.id].pe.y0 - OBJS[o.id].by + 4 : 0) * (OBJS[o.id].esc || 2)) / 32, f: () => desenhaObj(ctx, o, Math.round((o.x - o.y) * 64 + M * 64), Math.round((o.x + o.y + 1) * 32)) });
-  const casa = itensCasa(); for (const it of ITENS_MUNDO) if (!J.pegos[it.id]) lista.push({ d: it.x + it.y, f: () => desenhaItem(it, now) }); lista.push(...itensCena(now)); lista.push(...LUTA.itens(now)); lista.push(...CARROT.itens(now)); lista.push({ d: hx + hy, jog: true, f: () => PERS.draw(ctx, P, hsx, hsy) }); if (mostraCol) lista.push({ d: 1e9, f: () => { ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 1 / K; for (const o of objetos) { const d = OBJS[o.id]; if (!d.pe) continue; const A = ancora(o), X = px => A.sx + (px - A.cx) * A.e, Y = k => A.sy + (d.pe.y0 + k - A.by) * A.e; ctx.beginPath(); d.pe.l.forEach((v, k) => { k ? ctx.lineTo(X(v), Y(k)) : ctx.moveTo(X(v), Y(k)); }); for (let k = d.pe.r.length - 1; k >= 0; k--) ctx.lineTo(X(d.pe.r[k]), Y(k)); ctx.closePath(); ctx.stroke(); } ctx.beginPath(); for (const [a, b, c, d] of rectsP) { const P2 = (x, y) => [(x - y) * 64 + M * 64, (x + y) * 32]; const q = [P2(a, b), P2(c, b), P2(c, d), P2(a, d)]; ctx.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); } ctx.stroke(); ctx.fillStyle = '#2dff2d'; ctx.fillRect(hsx - 1, hsy - 1, 2, 2); } }); lista.sort((a, b) => a.d - b.d);
+  const casa = itensCasa(); for (const it of ITENS_MUNDO) if (!J.pegos[it.id]) lista.push({ d: it.x + it.y, f: () => desenhaItem(it, now) }); lista.push(...itensCena(now)); lista.push(...LUTA.itens(now)); lista.push(...CARROT.itens(now)); lista.push(DEITAR.item() || { d: hx + hy, jog: true, f: () => PERS.draw(ctx, P, hsx, hsy) }); if (mostraCol) lista.push({ d: 1e9, f: () => { ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 1 / K; for (const o of objetos) { const d = OBJS[o.id]; if (!d.pe) continue; const A = ancora(o), X = px => A.sx + (px - A.cx) * A.e, Y = k => A.sy + (d.pe.y0 + k - A.by) * A.e; ctx.beginPath(); d.pe.l.forEach((v, k) => { k ? ctx.lineTo(X(v), Y(k)) : ctx.moveTo(X(v), Y(k)); }); for (let k = d.pe.r.length - 1; k >= 0; k--) ctx.lineTo(X(d.pe.r[k]), Y(k)); ctx.closePath(); ctx.stroke(); } ctx.beginPath(); for (const [a, b, c, d] of rectsP) { const P2 = (x, y) => [(x - y) * 64 + M * 64, (x + y) * 32]; const q = [P2(a, b), P2(c, b), P2(c, d), P2(a, d)]; ctx.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); } ctx.stroke(); ctx.fillStyle = '#2dff2d'; ctx.fillRect(hsx - 1, hsy - 1, 2, 2); } }); lista.sort((a, b) => a.d - b.d);
   { const pi = lista.findIndex(it => it.jog), antes = lista.slice(0, pi), jog = lista[pi], depois = lista.slice(pi + 1);
     const ins = (arr, its) => { for (const it of its.sort((a, b) => a.d - b.d)) { let k = arr.findIndex(x => x.d > it.d); if (k < 0) k = arr.length; arr.splice(k, 0, it); } };
     const H0 = [hsx - 16, hsy - 64, hsx + 16, hsy + 4], cobre = it => it.r[0] < H0[2] - 4 && it.r[0] + it.r[2] > H0[0] + 4 && it.r[1] < H0[3] - 4 && it.r[1] + it.r[3] > H0[1] + 4;   // encostar 1-3 px na caixa do personagem não conta como cobrir (senão o canto e a parede vizinha ficavam em ordens diferentes e sobravam pontos soltos do contorno)
@@ -1063,7 +1076,7 @@ function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'unde
     const vaiAntes = it => it.d <= hx + hy ? !presas.some(q => !q.atras && q.d < it.d && ov2(q, it)) : presas.some(q => q.atras && q.d > it.d && ov2(q, it));
     ins(antes, soltas.filter(vaiAntes)); ins(depois, soltas.filter(it => !vaiAntes(it)));   // as que não tocam o personagem: profundidade real
     ins(antes, presas.filter(it => it.atras)); ins(depois, presas.filter(it => !it.atras));   // as que o cobrem: as de trás antes dele, as da frente depois
-    window.ORDEM = [...antes, jog, ...depois].map(it => (it.n || (it.jog ? 'JOG' : '?')) + ' d=' + it.d.toFixed(4) + (it.atras ? ' atras' : '') + ' r=' + (it.r ? it.r.join(',') : '')); [...antes, jog, ...depois].forEach((it, i) => { if (!(window.SKIP && window.SKIP.has(i))) it.f(); }); } ctx.restore(); ambiente(now); requestAnimationFrame(frame);
+    window.ORDEM = [...antes, jog, ...depois].map(it => (it.n || (it.jog ? 'JOG' : '?')) + ' d=' + it.d.toFixed(4) + (it.atras ? ' atras' : '') + ' r=' + (it.r ? it.r.join(',') : '')); CHAO_ITENS(); SOMBRA.desenha(now); ordemMoveis([...antes, jog, ...depois], jog, hx, hy).forEach((it, i) => { if (!(window.SKIP && window.SKIP.has(i))) it.f(); if (it === jog && window.SIL_INICIO) window.SIL_INICIO(); }); if (window.SIL_FIM) window.SIL_FIM(); } ctx.restore(); ambiente(now); TELHADO.desenha(); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-</script><script src="luta.js"></script><script src="carro_mapa.js"></script><script>addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) LUTA.soco(performance.now()); });</script></body></html>
+</script><script src="luta.js"></script><script src="mundo_mapa_clique.js"></script><script src="carro_mapa.js"></script><script>addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) LUTA.soco(performance.now()); });</script></body></html>

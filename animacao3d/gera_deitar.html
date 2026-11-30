@@ -1,0 +1,42 @@
+﻿<!doctype html><html><head><meta charset="utf-8"><title>Gera sprites</title><style>body{background:#222;color:#ddd;font:14px system-ui}</style></head><body><div id="where">carregandoâ€¦</div>
+<script src="three.min.js"></script><script src="sprites_motor_deitar.js"></script><script src="pintura_dados.js"></script><script src="cabecas_dados.js"></script><script src="cabeca3d.js"></script>
+<script>
+const FW = E.FW, FH = E.FH, DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'], ANGD = { S: 0, SE: 45, E: 90, NE: 135, N: 180, NW: -135, W: -90, SW: -45 };
+// quantos quadros cada animaÃ§Ã£o ganha (o Mixamo tem 21 a 173 quadros a 30/s; aqui escolho o suficiente para o movimento ficar fluido em pixel art)
+const ANIMS = { deitar: { n: 24 } };
+const R0 = 10, VOX = C3.esculpe(CABECAS, R0, .5, 0), BW = 44, BH = 48, BX = 22, BY = 26, DY = 2;
+// CabeÃ§a deitada (corpo no chÃ£o): em vez do volume 3D (que de topo vira uma bola de cabelo), usa o desenho de PERFIL do dono, girado em passos de 90Â° (pixel certinho) para acompanhar o pescoÃ§o.
+function cabecaDeitada(px, ax, ay, M, oc) {
+  const u = [M[1], M[4] * .8944 - M[7] * .4472], f = [M[2], M[5] * .8944 - M[8] * .4472], nu = Math.hypot(u[0], u[1]) || 1, nf = Math.hypot(f[0], f[1]) || 1, cr = (u[0] * f[1] - u[1] * f[0]) / (nu * nf);
+  const nome = cr < -.35 ? 'E' : cr > .35 ? 'W' : (M[8] > 0 ? 'S' : 'N'), h = CABECAS[nome], q = Math.round(Math.atan2(u[0], u[1]) / (Math.PI / 2)) * 90, a = q * Math.PI / 180, co = Math.round(Math.cos(a)), si = Math.round(Math.sin(a));
+  const px0 = Math.round(ax), py0 = Math.round(ay) - 10 + DY + 8;   // o pescoÃ§o (pivÃ´) fica no mesmo ponto de sempre
+  h.linhas.forEach((lin, r) => { for (let c = 0; c < h.w; c++) { const v = lin[c]; if (v === '.') continue; const x = c + .5 - h.w / 2, y = r + .5 - 18, X = Math.floor(px0 + x * co - y * si), Y = Math.floor(py0 + x * si + y * co); if (X < 0 || Y < 0 || X >= FW || Y >= FH) continue; if (oc.dep[Y * FW + X] < oc.dp - TOL) continue; const col = C3.COR[v]; px.set([col[0], col[1], col[2], 255], (Y * FW + X) * 4); } });
+}
+const TOL = .06;   // folga (m) para o pescoÃ§o/ombro, que ficam na mesma profundidade da cabeÃ§a
+function cabeca(px, ax, ay, M, deitada, r) { if (deitada && M[4] < .55) return cabecaDeitada(px, ax, ay, M, r); const cx = Math.round(ax), cy = Math.round(ay) - 10 + DY, hp = C3.desenhaR(CABECAS, VOX, R0, M, BW, BH, BX, BY, { dep: r.dep, dp: r.dp, mpp: E.mpp, tol: TOL, ox: cx - BX, oy: cy - BY, FW, FH }), ox = cx - BX, oy = cy - BY;
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { const i = (y * BW + x) * 4; if (!hp[i + 3]) continue; const X = ox + x, Y = oy + y; if (X < 0 || Y < 0 || X >= FW || Y >= FH) continue; px.set([hp[i], hp[i + 1], hp[i + 2], 255], (Y * FW + X) * 4); } }
+function tempos(nome) { const a = ANIMS[nome], n = a.n; if (nome === 'deitar') return { t: Array.from({ length: n }, (_, i) => i / (n - 1)), ms: Array(n).fill(100), loop: false }; 
+  // pose de luta tirada do prÃ³prio jab: o trecho em que ele estÃ¡ na guarda (fim do ciclo e comeÃ§o), indo e voltando para repetir sem salto
+  if (a.janela) { const [f0, f1] = a.janela, tri = u => u < .5 ? 2 * u : 2 - 2 * u, t = [], ms = []; for (let i = 0; i < n; i++) { t.push((f0 + (f1 - f0) * tri(i / n)) / 30); ms.push(Math.round(2 * (f1 - f0) / 30 / n * 1000)); } return { t, ms, loop: true }; }
+  const src = a.fonte || nome, dur = E.dur(src), tipo = E.tipo(src), t = [], ms = [];
+  for (let i = 0; i < n; i++) { const u = tipo === 'loop' ? i / n : i / (n - 1); { const ini = a.ini || 0; t.push(ini + (a.ease ? Math.pow(u, a.ease) : u) * ((tipo === 'loop' ? dur : dur - 1 / 30) - ini)); } }
+  for (let i = 0; i < n; i++) { const prox = i < n - 1 ? t[i + 1] : (tipo === 'loop' ? dur : t[i] + 1.5); ms.push(Math.max(40, Math.round((prox - t[i]) * 1000))); }
+  return { t, ms, loop: tipo === 'loop' };
+}
+const frames = {}; let feitos = 0;
+async function roda() {
+  for (const [nome, b64] of Object.entries(PINT)) { const bin = atob(b64), ed = new Uint8ClampedArray(bin.length); for (let i = 0; i < bin.length; i++) ed[i] = bin.charCodeAt(i); E.aplicaEdicao(ANGD[nome], ed); }
+  const total = Object.values(ANIMS).reduce((s, a) => s + a.n * 8, 0);
+  for (const nome of Object.keys(ANIMS)) { const tm = tempos(nome); frames[nome] = { ...tm, q: [] };
+    for (const d of DIRS) { const linha = []; for (const t of tm.t) { const r = E.quadro(ANGD[d], ANIMS[nome].fonte || nome, t); cabeca(r.px, r.ax, r.ay, r.M, ANIMS[nome].deitada, r); linha.push(r.px); feitos++; } frames[nome].q.push(linha); document.getElementById('where').textContent = feitos + ' / ' + total; await new Promise(r => setTimeout(r, 0)); } }
+  const res = { dirs: DIRS, anims: {} };
+  for (const [nome, a] of Object.entries(frames)) { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;   // cada animaÃ§Ã£o tem a prÃ³pria cÃ©lula, do tamanho que ela precisa
+    for (const l of a.q) for (const px of l) for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (px[(y * FW + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, n = a.t.length, c = document.createElement('canvas'); c.width = cw * n; c.height = ch * 8; const cx = c.getContext('2d');
+    a.q.forEach((linha, r) => linha.forEach((px, k) => { const im = cx.createImageData(cw, ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const s2 = ((y + y0) * FW + x + x0) * 4, d = (y * cw + x) * 4; im.data[d] = px[s2]; im.data[d + 1] = px[s2 + 1]; im.data[d + 2] = px[s2 + 2]; im.data[d + 3] = px[s2 + 3]; } cx.putImageData(im, k * cw, r * ch); }));
+    res.anims[nome] = { frames: n, ms: a.ms, loop: a.loop, cell: [cw, ch], anchor: [E.PIX - x0, E.PIY - y0], ancoras: DIRS.map(d => { const c = E.centro(ANGD[d]); return [E.PIX - x0 - c[0], E.PIY - y0 - c[1]]; }), cortado: [1, 7].some(r => a.q[r].some(px => { for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if ((x === 0 || y === 0 || x === FW - 1 || y === FH - 1) && px[(y * FW + x) * 4 + 3]) return true; return false; })), sheet: c.toDataURL('image/png') }; }
+  window.RESULT = JSON.stringify(res); window.PRONTO = true; document.getElementById('where').textContent = 'pronto';
+}
+roda();
+</script></body></html>
+

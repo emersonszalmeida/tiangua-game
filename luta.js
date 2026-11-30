@@ -124,6 +124,6 @@ const LUTA = (function () {
       if (f.hostil && !f.P.dieT0) { const bx = Math.round(sx) - 10, by = Math.round(sy) - 70; ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 22, 4); ctx.fillStyle = '#b3261e'; ctx.fillRect(bx, by, Math.round(20 * f.vida / VIDA), 2); }
     } }));
   }
-  cv.addEventListener('mousedown', e => { if (e.button !== 0) return; const r = cv.getBoundingClientRect(); soco(performance.now(), (e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); });
+  cv.addEventListener('mousedown', e => { if (e.button !== 0) return; if (typeof CLIQUE !== 'undefined' && CLIQUE.trata(e)) return;   /* clique em algo com interação não vira soco (mundo_mapa_clique.js) */ const r = cv.getBoundingClientRect(); soco(performance.now(), (e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); });
   return { soco, itens, cria, limpa, provoca, todos, rivais, vivo };
 })();
