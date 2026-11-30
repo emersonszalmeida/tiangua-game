@@ -1,61 +1,66 @@
 // GERADO pelo editor da casa (F2 em mundo_mapa.html). Posições dos móveis e personagens e a planta da casa; guarde este arquivo na pasta do jogo.
-// Versão OFICIAL de 2026-11-27 (a partir de casa_layout (2).js), com o piso de dentro marcado. Cópia exata do arquivo baixado: casa_layout_oficial_2026-11-27.js
 const CASA_LAYOUT = {
+ "versao": "2026-11-30",
  "itens": {
   "0|Descansar no colchão": {
-   "x": 10,
-   "y": 14,
-   "rot": 1
+   "x": 10.07,
+   "y": 15.25,
+   "vira": 3
   },
   "1|Mexer na bancada": {
-   "x": 10,
-   "y": 16
+   "x": 10.07,
+   "y": 16.07,
+   "vira": 0
   },
   "2|Ler o aviso na parede": {
    "x": 10,
-   "y": 15,
+   "y": 14.5,
    "rot": 1
   },
-  "3|Olhar o balde": {
-   "x": 12.25,
-   "y": 16.25
-  },
   "4|Olhar a geladeira": {
-   "x": 10,
-   "y": 11.25
+   "x": 10.07,
+   "y": 11.25,
+   "vira": 0
   },
   "5|Olhar o carro": {
-   "x": 12.5,
-   "y": 11.5,
-   "dir": 2
+   "x": 12,
+   "y": 12,
+   "dir": 2,
+   "v": 2
   },
   "6|Olhar as caixas": {
-   "x": 13,
-   "y": 10
+   "x": 13.75,
+   "y": 10.07,
+   "vira": 1
   },
   "7|": {
-   "x": 14,
-   "y": 10
+   "x": 14.5,
+   "y": 10.07,
+   "vira": 1
   },
   "8|Ouvir o rádio": {
-   "x": 10,
-   "y": 10
+   "x": 11.07,
+   "y": 10.07,
+   "vira": 1
   },
   "9|Falar com o Tadeu": {
-   "x": 11.75,
-   "y": 10
+   "x": 13,
+   "y": 10.07
   },
   "L0|Luz 1 (quarto)": {
    "x": 11.25,
    "y": 15.25
   }
  },
- "removidos": [],
+ "removidos": [
+  "3|Olhar o balde"
+ ],
  "extras": [
   {
    "src": "7|",
    "x": 12.5,
-   "y": 10
+   "y": 10.5,
+   "vira": 1
   }
  ],
  "casa": {
@@ -63,13 +68,6 @@ const CASA_LAYOUT = {
    {
     "a": "x",
     "c": 10,
-    "n": 11,
-    "k": "high",
-    "r": "b"
-   },
-   {
-    "a": "x",
-    "c": 10,
     "n": 12,
     "k": "high",
     "r": "b"
@@ -126,13 +124,6 @@ const CASA_LAYOUT = {
    {
     "a": "y",
     "c": 10,
-    "n": 12,
-    "k": "high",
-    "r": "b"
-   },
-   {
-    "a": "y",
-    "c": 10,
     "n": 13,
     "k": "high",
     "r": "b"
@@ -158,13 +149,6 @@ const CASA_LAYOUT = {
     "k": "high"
    },
    {
-    "a": "y",
-    "c": 13,
-    "n": 15,
-    "k": "door",
-    "r": "b"
-   },
-   {
     "a": "x",
     "c": 17,
     "n": 10,
@@ -175,39 +159,6 @@ const CASA_LAYOUT = {
     "c": 17,
     "n": 11,
     "k": "high"
-   },
-   {
-    "a": "x",
-    "c": 17,
-    "n": 12,
-    "k": "high"
-   },
-   {
-    "a": "y",
-    "c": 13,
-    "n": 16,
-    "k": "high"
-   },
-   {
-    "a": "y",
-    "c": 13,
-    "n": 14,
-    "k": "high",
-    "r": "b"
-   },
-   {
-    "a": "x",
-    "c": 14,
-    "n": 10,
-    "k": "high",
-    "r": "b"
-   },
-   {
-    "a": "x",
-    "c": 14,
-    "n": 11,
-    "k": "high",
-    "r": "b"
    },
    {
     "a": "x",
@@ -227,8 +178,76 @@ const CASA_LAYOUT = {
     "a": "x",
     "c": 14,
     "n": 12,
+    "k": "high",
+    "r": "b"
+   },
+   {
+    "a": "y",
+    "c": 12,
+    "n": 16,
+    "k": "high"
+   },
+   {
+    "a": "y",
+    "c": 12,
+    "n": 15,
     "k": "door",
     "r": "b"
+   },
+   {
+    "a": "y",
+    "c": 12,
+    "n": 14,
+    "k": "high",
+    "r": "b"
+   },
+   {
+    "a": "x",
+    "c": 14,
+    "n": 11,
+    "k": "high",
+    "r": "b"
+   },
+   {
+    "a": "x",
+    "c": 14,
+    "n": 10,
+    "k": "door",
+    "r": "b"
+   },
+   {
+    "a": "y",
+    "c": 11,
+    "n": 11,
+    "k": "high",
+    "r": "b"
+   },
+   {
+    "a": "y",
+    "c": 11,
+    "n": 10,
+    "k": "high",
+    "r": "b"
+   },
+   {
+    "a": "x",
+    "c": 12,
+    "n": 10,
+    "k": "door",
+    "r": "b"
+   },
+   {
+    "a": "x",
+    "c": 10,
+    "n": 11,
+    "k": "high",
+    "r": "b"
+   },
+   {
+    "a": "y",
+    "c": 10,
+    "n": 12,
+    "k": "high"
    }
   ],
   "pisos": [
@@ -284,34 +303,53 @@ const CASA_LAYOUT = {
   "cantos": [],
   "dentro": [
    "10,10",
-   "11,10",
-   "12,10",
-   "13,10",
-   "14,10",
    "10,11",
-   "11,11",
-   "12,11",
-   "13,11",
-   "14,11",
    "10,12",
-   "11,12",
-   "12,12",
-   "13,12",
-   "14,12",
    "10,13",
-   "11,13",
-   "12,13",
-   "13,13",
-   "14,13",
    "10,14",
-   "11,14",
-   "12,14",
    "10,15",
-   "11,15",
-   "12,15",
    "10,16",
+   "11,10",
+   "11,11",
+   "11,12",
+   "11,13",
+   "11,14",
+   "11,15",
    "11,16",
-   "12,16"
+   "12,10",
+   "12,11",
+   "12,12",
+   "12,13",
+   "13,10",
+   "13,11",
+   "13,12",
+   "13,13",
+   "14,10",
+   "14,11",
+   "14,12",
+   "14,13"
+  ],
+  "dentroManual": false,
+  "telhado": "zinco",
+  "portoes": [
+   {
+    "a": "y",
+    "c": 15,
+    "n": 11
+   },
+   {
+    "a": "y",
+    "c": 15,
+    "n": 12
+   }
   ]
+ },
+ "luz": {
+  "alcance": 1.6,
+  "forca": 40,
+  "borda": 50,
+  "tons": 24,
+  "pontilhado": 100,
+  "dentro": 80
  }
 };

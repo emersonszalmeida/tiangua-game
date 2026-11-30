@@ -2,6 +2,11 @@
 // Mouse: clique num móvel/personagem e arraste. R gira o carro. C duplica o móvel. Delete apaga o móvel. Alt = sem encaixe na grade.
 // As posições ficam salvas no navegador (localStorage) na hora; "Baixar casa_layout.js" gera o arquivo para guardar no projeto.
 // Usa os globais do jogo: MOVEIS, INTER, cv, ctx, K, M, hsx, hsy, sxm, sym, window.EDITA (o jogo para o relógio e as interações enquanto ele está ligado).
+// CASA OFICIAL NOVA (CASA_LAYOUT.versao): quando o casa_layout.js do repositório muda de versão, o navegador passa a usar ele, para os dois computadores abrirem a mesma casa
+// (dono, 2026-11-30: "em casa continuo"). O que estava salvo neste navegador não é apagado de vez: fica guardado com o final _antes_<versao>.
+(() => { try { const v = typeof CASA_LAYOUT !== 'undefined' && CASA_LAYOUT && CASA_LAYOUT.versao; if (!v || localStorage.getItem('mundo_mapa_versao') === v) return;
+  for (const k of ['mundo_mapa_layout_v1', 'mundo_mapa_casa_v1', 'mundo_mapa_luz_v1']) { const x = localStorage.getItem(k); if (x !== null) { localStorage.setItem(k + '_antes_' + v, x); localStorage.removeItem(k); } }
+  localStorage.setItem('mundo_mapa_versao', v); } catch (e) { } })();
 // AJUSTE ÚNICO da luz de TODAS as portas e portões (dono, 2026-11-30), mexido na aba "Luz" do editor (F2). Guardado no navegador e no casa_layout.js baixado.
 const LUZ_PADRAO = { alcance: 1.6, forca: 40, borda: 50, tons: 24, pontilhado: 100, dentro: 80 };   // dentro: % da luz do dia que chega dentro de casa (era 55: a rua parecia clara demais, dono, 2026-11-30)
 const LUZ_PORTA = Object.assign({}, LUZ_PADRAO, typeof CASA_LAYOUT !== 'undefined' && CASA_LAYOUT && CASA_LAYOUT.luz, (() => { try { return JSON.parse(localStorage.getItem('mundo_mapa_luz_v1')); } catch (e) { return null; } })());
@@ -175,11 +180,15 @@ const CASA_EDIT = (() => {
     bt('Duplicar (C)', duplica); bt('Apagar (Del)', apagaSel); bt('Girar (R)', () => gira(1)); bt('Grade', () => { grade = !grade; });
     bt('Baixar casa_layout.js', baixa); bt('Restaurar padrão', () => { if (confirm('Voltar todos os móveis e personagens às posições originais?')) { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); } });
   }
+  // peça da lista que ainda não está na casa (banheiro sem lugar): o clique no nome coloca ela ao lado do personagem (dono, 2026-11-30)
+  function poeNaCasa(r) {
+    const m = r.m; if (!m.banheiro || m.posto) return; m.posto = true; mover(m, arred(hx + .35 - m.w / 2), arred(hy + .1 - m.d / 2)); foraDaParede(m); salva();
+  }
   function atualiza(leve) {
     if (!painel) return; const m = sel && sel.m;
     info.textContent = m ? nome(sel) + ' — x ' + arred(m.x) + ', y ' + arred(m.y) + (m.dir !== undefined ? ', direção ' + m.dir : '') : 'Nada selecionado';
     if (leve) return; lista.innerHTML = '';
-    for (const r of reg) { if (r.apagado) continue; const b = document.createElement('button'); b.textContent = nome(r) + (r.m.luz ? ' (luz)' : r.m.npc ? ' (personagem)' : ''); b.style.cssText = 'text-align:left;background:' + (r === sel ? '#5a4630' : '#2b2118') + ';color:#eee;border:1px solid #5a4630;border-radius:4px;padding:4px 6px;cursor:pointer;font:12px system-ui'; b.onclick = ev => { ev.stopPropagation(); sel = r; atualiza(); }; lista.appendChild(b); }
+    for (const r of reg) { if (r.apagado) continue; const b = document.createElement('button'); b.textContent = nome(r) + (r.m.luz ? ' (luz)' : r.m.npc ? ' (personagem)' : ''); b.style.cssText = 'text-align:left;background:' + (r === sel ? '#5a4630' : '#2b2118') + ';color:#eee;border:1px solid #5a4630;border-radius:4px;padding:4px 6px;cursor:pointer;font:12px system-ui'; b.onclick = ev => { ev.stopPropagation(); sel = r; poeNaCasa(r); atualiza(); }; lista.appendChild(b); }
   }
   // ---- modo "Paredes e piso": usa as ferramentas de casa do chao.html (pintaMouse / tratarCasa) ----
   function painelParedes() {
