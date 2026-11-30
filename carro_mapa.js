@@ -128,6 +128,10 @@ const CARROT = (function () {
   }
   addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyF' && c.amigoOn && c.on && c.estado === 'dentro' && !c.pass) { if (Math.abs(c.v) > 1.2 || c.dir % 2) aviso('Pare o carro primeiro'); else chamaAmigo(performance.now()); } });
   // a pé: não atravessa o carro estacionado
+  // ao descer do carro o personagem fica ao lado da porta; se ali for parede, árvore ou o próprio carro (carro estacionado colado no muro), vai para o ponto livre mais perto (dono, 2026-11-29: "saiu do carro e ficou preso na parede")
+  function desprende() { const semParede = (x, y) => { for (let i = 1; i <= 30; i++) { const u = i / 30, px = c.x + (x - c.x) * u, py = c.y + (y - c.y) * u; try { if (bateParede(px, py)) return false; } catch (e) { return true; } } return true; };   // do centro do carro até o ponto sem atravessar parede (não pula para dentro de outro cômodo)
+    const ok = (x, y) => pontoLivre(x, y) && !bate(x, y) && semParede(x, y); if (ok(hx, hy)) return;
+    for (let r = .1; r <= 4; r += .1) for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; if (ok(x, y)) { hx = x; hy = y; return; } } }
   function bate(x, y) { if (!c.on || c.estado === 'dentro') return false; const [mx, mz] = emMetros(x - c.x, y - c.y); return Math.abs(mx) < 1.0 && Math.abs(mz) < 2.35; }
   function poeEm(x, y, dir) { c.x = x; c.y = y; c.dir = ((dir | 0) % 16 + 16) % 16; c.v = 0; c.re = false; c.on = true; c.estado = 'parado'; api.escondido = false; }
   function reinicia() { c.on = false; c.estado = 'parado'; c.v = 0; c.re = false; c.disp = false; c.pass = false; api.escondido = false; c.am.est = 'fora'; c.am.existe = false; }
@@ -146,7 +150,7 @@ const CARROT = (function () {
     if (c.estado === 'entrando' && now - c.t0 > fim('entrar') - 600) { c.estado = 'dentro'; c.rumo = ANG[c.dir]; c.alvo = c.dir; c.teclaAlvo = c.dir; c.re = false; c.v = 0; c.ultD = now; c.sx = undefined; c.sy = undefined; }
     atualizaAmigo(now);
     if (c.estado === 'dentro') { if (c.pass) segue('entrar', 1e9); else { const dt = Math.min(.05, (now - c.ultD) / 1000); c.ultD = now; dirige(dt); } }
-    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; }
+    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; desprende(); }
     if (c.estado === 'entrando') segue('entrar', (now - c.t0) * ACEL); if (c.estado === 'saindo') segue('sair', (now - c.t0) * ACEL);
     const nome = c.estado === 'indo' ? 'parado' : c.estado === 'entrando' ? 'entrar' : c.estado === 'dentro' ? (c.pass ? 'entrar' : c.am.est === 'entrando' ? 'entrarP' : c.am.est === 'saindo' ? 'sairP' : c.am.est === 'dentro' ? 'dirigirP' : 'dirigir') : c.estado === 'saindo' ? 'sair' : 'parado', im = IM[nome], meta = META[nome];
     if (!im.complete || !im.naturalWidth) return [];
