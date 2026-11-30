@@ -191,6 +191,7 @@ function ajustaMuro(m, d) {
 function foraDeCasa() { return window.DENTRO && window.DENTRO.size ? !window.DENTRO.has(Math.floor(hx) + ',' + Math.floor(hy)) : hx > 16.4; }
 // a luz de uma lâmpada só ilumina o cômodo em que ela está: chão e faces de dentro das paredes que a câmera enxerga (fundos e esquerda); a face de fora das paredes da frente e da direita é apagada do brilho
 let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null;
+const LUZ_NO_PERS = .35;   // fração da luz da lâmpada que pinta o personagem (1 = toda, 0 = nenhuma)
 // cópias da peça: só com a FACE (semContorno) ou só com o CONTORNO escuro (soContorno). A face (sem os pixels escuros do contorno/topo, r+g+b < 150, ex.: 47,38,34): é o que a luz de dentro pinta. Guardada por imagem.
 const LUZ_SEM_CONTORNO = new WeakMap();
 const LUZ_SO_CONTORNO = new WeakMap();
@@ -230,7 +231,9 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
   for (const k of sala) { const [cx, cy] = k.split(',').map(Number); mk.moveTo(X(cx, cy), Y(cx, cy)); mk.lineTo(X(cx + 1, cy), Y(cx + 1, cy)); mk.lineTo(X(cx + 1, cy + 1), Y(cx + 1, cy + 1)); mk.lineTo(X(cx, cy + 1), Y(cx, cy + 1)); mk.closePath(); }
   mk.fill();   // piso da sala
   // na ORDEM DE DESENHO do jogo (d): peça de dentro apaga o que cobre com o contorno escuro e soma a própria face; qualquer outra peça apaga o que cobre (ex.: o topo escuro de um pilar por cima da face de uma parede)
-  if (sprs) for (const sp of [...sprs].sort((a, b) => a.d - b.d)) { const ld = lado(sp); mk.globalCompositeOperation = 'destination-out'; pintaSpr(mk, ld === 'dentro' ? { ...sp, im: soContorno(sp.im) } : sp); if (ld === 'dentro') { mk.globalCompositeOperation = 'source-over'; pintaSpr(mk, { ...sp, im: semContorno(sp.im) }); } }
+  // PERSONAGEM recebe só LUZ_NO_PERS da luz (pedido do dono, 2026-11-29: "o personagem ficou com muita luz"): entra no molde na mesma ordem de desenho (d = hx + hy), apagando parte da luz nos pixels dele; parede que fica na frente dele continua iluminada
+  const jogador = typeof PERS !== 'undefined' && typeof P !== 'undefined' ? [{ d: hx + hy, jog: true }] : [];
+  if (sprs) for (const sp of [...sprs, ...jogador].sort((a, b) => a.d - b.d)) { if (sp.jog) { mk.save(); mk.globalCompositeOperation = 'destination-out'; mk.globalAlpha = 1 - LUZ_NO_PERS; mk.setTransform(K, 0, 0, K, Math.round(W / 2 - hsx * K), Math.round(H / 2 - hsy * K)); try { PERS.draw(mk, P, hsx, hsy); } catch (e) { } mk.restore(); continue; } const ld = lado(sp); mk.globalCompositeOperation = 'destination-out'; pintaSpr(mk, ld === 'dentro' ? { ...sp, im: soContorno(sp.im) } : sp); if (ld === 'dentro') { mk.globalCompositeOperation = 'source-over'; pintaSpr(mk, { ...sp, im: semContorno(sp.im) }); } }
   if (sprs) mk.globalCompositeOperation = 'source-over';
   else { mk.beginPath(); for (const p of paredes) if (mais(p)) { const [x0, y0, x1, y1] = p.a === 'x' ? [p.n, p.c, p.n + 1, p.c] : [p.c, p.n, p.c, p.n + 1], h = altDe(p); mk.moveTo(X(x0, y0), Y(x0, y0)); mk.lineTo(X(x1, y1), Y(x1, y1)); mk.lineTo(X(x1, y1), Y(x1, y1) - h); mk.lineTo(X(x0, y0), Y(x0, y0) - h); mk.closePath(); } mk.fill(); }   // (reserva: sem a lista de peças, o molde geométrico antigo)
   o.fillStyle = grad; o.fillRect(x, y, s, s); o.globalCompositeOperation = 'destination-in'; o.drawImage(LUZ_CV3, 0, 0); o.globalCompositeOperation = 'source-over';
