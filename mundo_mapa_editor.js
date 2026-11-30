@@ -190,7 +190,22 @@ function ajustaMuro(m, d) {
 // fora de casa? (piso marcado como "dentro"; sem marcas, a regra antiga: depois do portão leste)
 function foraDeCasa() { return window.DENTRO && window.DENTRO.size ? !window.DENTRO.has(Math.floor(hx) + ',' + Math.floor(hy)) : hx > 16.4; }
 // a luz de uma lâmpada só ilumina o cômodo em que ela está: chão e faces de dentro das paredes que a câmera enxerga (fundos e esquerda); a face de fora das paredes da frente e da direita é apagada do brilho
-let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null;
+let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null, DENTRO_CV = null;
+// escurece com 'cor' (multiplicar) só o que é DENTRO da casa: o piso marcado (window.DENTRO) e as peças de parede/coluna cuja face visível dá para esse piso
+// (lado + da parede dentro; colunas: se alguma parede delas dá para dentro). Montado na ordem de desenho: peça de fora desenhada por cima apaga.
+function ESCURECE_DENTRO(ctx, W, H, cor) {
+  if (!DENTRO_CV) DENTRO_CV = document.createElement('canvas'); if (DENTRO_CV.width !== W || DENTRO_CV.height !== H) { DENTRO_CV.width = W; DENTRO_CV.height = H; }
+  const m = DENTRO_CV.getContext('2d'), DEN = window.DENTRO, X = (px, py) => W / 2 + (sxm(px, py) - hsx) * K, Y = (px, py) => H / 2 + (sym(px, py) - hsy) * K;
+  m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.imageSmoothingEnabled = false; m.fillStyle = '#fff'; m.beginPath();
+  for (const k of DEN) { const [cx, cy] = k.split(',').map(Number); m.moveTo(X(cx, cy), Y(cx, cy)); m.lineTo(X(cx + 1, cy), Y(cx + 1, cy)); m.lineTo(X(cx + 1, cy + 1), Y(cx + 1, cy + 1)); m.lineTo(X(cx, cy + 1), Y(cx, cy + 1)); m.closePath(); }
+  m.fill();
+  const dentroP = p => p.a === 'x' ? DEN.has(p.n + ',' + p.c) : DEN.has(p.c + ',' + p.n);   // lado + da parede (a face que a câmera vê) é piso de dentro
+  const doVert = ([vx, vy]) => paredes.filter(p => p.a === 'x' ? p.c === vy && (p.n === vx || p.n === vx - 1) : p.c === vx && (p.n === vy || p.n === vy - 1));
+  const ehDentro = sp => sp.dono.p ? dentroP(sp.dono.p) : doVert(sp.dono.v).some(dentroP);
+  const pinta = sp => m.drawImage(sp.im, sp.f0, 0, sp.w, sp.h, Math.round(W / 2 + (sp.x - hsx) * K), Math.round(H / 2 + (sp.y - hsy) * K), sp.w * K, sp.h * K);
+  for (const sp of [...(window.SPR_PAREDE || [])].sort((a, b) => a.d - b.d)) { m.globalCompositeOperation = ehDentro(sp) ? 'source-over' : 'destination-out'; pinta(sp); }
+  m.globalCompositeOperation = 'source-in'; m.fillStyle = cor; m.fillRect(0, 0, W, H);   // a máscara vira a cor de escurecer
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(DENTRO_CV, 0, 0); ctx.restore(); }
 const LUZ_NO_PERS = .35;   // fração da luz da lâmpada que pinta o personagem (1 = toda, 0 = nenhuma)
 // cópias da peça: só com a FACE (semContorno) ou só com o CONTORNO escuro (soContorno). A face (sem os pixels escuros do contorno/topo, r+g+b < 150, ex.: 47,38,34): é o que a luz de dentro pinta. Guardada por imagem.
 const LUZ_SEM_CONTORNO = new WeakMap();

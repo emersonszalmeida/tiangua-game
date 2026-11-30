@@ -923,10 +923,15 @@ function itensCena(now) {
 let dia = 0;
 const luzPisca = now => { const a = Math.sin(now / 130) + Math.sin(now / 53 + 1.7) + Math.sin(now / 310); return a > 2.1 ? .25 : a > 1.6 ? .7 : 1; };
 function ambiente(now) {
-  dia += (luzDoDia() * (foraDeCasa() ? 1 : .55) - dia) * .03; const W = cv.width, H = cv.height, t = (a, b) => Math.round(a + (b - a) * dia);
+  // LUZ POR LUGAR (dono, 2026-11-29: "da oficina para a rua a tela fica clara"): antes a tela inteira escurecia pela posição do personagem (dentro = 55% do dia na tela toda).
+  // Agora a rua tem sempre a luz do dia e o piso de dentro da casa (marcado no editor, F2) e as paredes vistas por dentro têm sempre 55%, esteja o personagem onde estiver.
+  const sem = !(window.DENTRO && window.DENTRO.size) || typeof ESCURECE_DENTRO !== 'function';   // sem piso marcado: a regra antiga
+  dia += (luzDoDia() * (sem && !foraDeCasa() ? .55 : 1) - dia) * .03; const W = cv.width, H = cv.height, tt = d => (a, b) => Math.round(a + (b - a) * d), t = tt(dia), td = tt(sem ? dia : dia * .55);
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(' + t(95, 225) + ',' + t(102, 225) + ',' + t(135, 232) + ')'; ctx.fillRect(0, 0, W, H);
+  if (!sem) { const fr = (a, b) => Math.round(255 * td(a, b) / t(a, b)); ESCURECE_DENTRO(ctx, W, H, 'rgb(' + fr(95, 225) + ',' + fr(102, 225) + ',' + fr(135, 232) + ')'); }   // dentro: multiplica de novo pela diferença (dentro/fora)
+  const diaL = sem ? dia : dia * .55;   // as lâmpadas estão dentro de casa: a força delas segue a luz de dentro
   ctx.globalCompositeOperation = 'lighter';
-  for (const L of LUZES) { const px = W / 2 + (sxm(L.x, L.y) - hsx) * K, py = H / 2 + (sym(L.x, L.y) - L.z - hsy) * K, r = L.r * K, f = L.pisca ? luzPisca(now) : 1, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,170,80,' + (.3 * f * (1 - dia * .7)) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)'); LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, .3 * f * (1 - dia * .7)); }
+  for (const L of LUZES) { const px = W / 2 + (sxm(L.x, L.y) - hsx) * K, py = H / 2 + (sym(L.x, L.y) - L.z - hsy) * K, r = L.r * K, f = L.pisca ? luzPisca(now) : 1, g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,170,80,' + (.3 * f * (1 - diaL * .7)) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)'); LUZ_PINTA(L, g, px - r, py - r, 2 * r, W, H, .3 * f * (1 - diaL * .7)); }
   ctx.restore();
 }
 // ---- mapa da cena ----
