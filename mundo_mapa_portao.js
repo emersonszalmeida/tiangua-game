@@ -30,12 +30,12 @@ const PORTAO = (() => {
     // ---- PROFUNDIDADE E SUJEIRA (dono, 2026-11-30) ----
     const ruido = (i, u, s) => (((((i + 31) * 2654435761) ^ ((u + 17) * 40503) ^ (s * 97)) >>> 0) % 1000) / 1000;   // 0..1, fixo por pixel
     const mistura = (b, alvo, t) => b.map((v, k) => v + (alvo[k] - v) * t);
-    // caixa do rolo: sombra em cima (junto da parede), corpo que clareia para baixo, beirada clara embaixo; poeira e encardido
+    // caixa do rolo: aro claro em cima, corpo que escurece para baixo (curva), lábio escuro embaixo; poeira e encardido
     const caixa = (i, h) => { const u = topo - 1 - h;   // 0 = topo; 0..2 é o contorno escuro (tratado antes)
       if ((i === 0 && !juntoE) || (i === 63 && !juntoD)) return cor(46, 52, 58);
-      if (h === topo - CAIXA) return cor(28, 31, 35);                                              // linha escura de baixo, separando da cortina (dono: a escura de antes estava boa)
-      if (u === 3) return cor(28, 31, 35);                                                         // junto da parede, em cima: sombra
-      const t = (u - 4) / (CAIXA - 5), base = mistura([62, 70, 78], [118, 130, 139], Math.min(1, t * 1.15));   // escura em cima (sombra da parede) e clara embaixo (dono, 2026-11-30: estava invertido)
+      if (h === topo - CAIXA) return cor(28, 31, 35);                                              // lábio de baixo, em sombra
+      if (u === 3) return cor(150, 162, 170, grao(i, h));                                          // aro de cima pegando luz
+      const t = (u - 4) / (CAIXA - 5), base = mistura([118, 130, 139], [62, 70, 78], Math.min(1, t * 1.15));   // curva: clara em cima, escura embaixo (o dono preferiu assim)
       let c = base; const r = ruido(i, h, 3); if (r < .18) c = mistura(c, [92, 80, 66], .35); else if (r > .93) c = mistura(c, [40, 38, 36], .3);   // poeira e encardido
       return cor(c[0], c[1], c[2], grao(i, h)); };
     // cortina: a sujeira vai presa às lâminas (u = linha contada da barra de baixo), então sobe junto quando abre
