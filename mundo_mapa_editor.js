@@ -321,14 +321,19 @@ const PINTURA = { topo: [214, 204, 176], baixo: [96, 100, 104], faixa: 34, ref: 
 function pintaPeca(im) { let c = PINTADAS.get(im); if (c) return c; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; if (!W) return im; c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   try { const D = g.getImageData(0, 0, W, H), p = D.data, baixo = []; for (let x = 0; x < W; x++) { let y = H - 1; while (y >= 0 && !p[(y * W + x) * 4 + 3]) y--; baixo.push(y); }
     // pé da parede: o pixel mais baixo de cada coluna, MENOS no vão de uma porta aberta (ali o mais baixo é a verga, lá em cima, e ela ficava cinza): no vão vale a reta entre as duas pontas da peça
-    const n = Math.min(4, W), p0 = Math.max(...baixo.slice(0, n)), p1 = Math.max(...baixo.slice(W - n)), reta = x => W > 1 ? p0 + (p1 - p0) * x / (W - 1) : p0, pe = baixo.map((b, x) => b >= reta(x) - 8 ? b : Math.round(reta(x)));   // coluna normal: o pé dela; coluna do vão (pé bem acima da reta): a reta
+    const n = Math.min(4, W), p0 = Math.max(...baixo.slice(0, n)), p1 = Math.max(...baixo.slice(W - n)), reta = x => W > 1 ? p0 + (p1 - p0) * x / (W - 1) : p0, pe = baixo.map((b, x) => b >= reta(x) - 8 ? b : Math.round(reta(x)));
+    // madeira da porta: coluna mais à esquerda e o topo da madeira em cada coluna (para a sombra do recuo, como no portão)
+    const ehMadeira = i => { const r = p[i], gg = p[i + 1], b = p[i + 2]; return p[i + 3] && r + gg + b >= 150 && r > gg + 25 && r > b + 40 && r - b > 60 && gg < 120; }, topoM = new Array(W).fill(-1); let xm0 = W;
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (ehMadeira((y * W + x) * 4)) { topoM[x] = y; if (x < xm0) xm0 = x; break; }   // coluna normal: o pé dela; coluna do vão (pé bem acima da reta): a reta
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (!p[i + 3]) continue; const r = p[i], gg = p[i + 1], b = p[i + 2];
       if (r + gg + b < 150) continue;                                       // contorno escuro
       if (r > gg + 25 && r > b + 40 && r - b > 60 && gg < 120) {             // madeira das portas: não leva tinta, só um pouco de SUJEIRA (dono, 2026-11-30)
         const rnd = k => ((((x + 13) * 2654435761) ^ ((y + 7) * 40503) ^ (k * 97)) >>> 0) % 1000 / 1000, mis = (alvo, t) => { p[i] = r + (alvo[0] - r) * t; p[i + 1] = gg + (alvo[1] - gg) * t; p[i + 2] = b + (alvo[2] - b) * t; };
         let t = Math.max(0, 1 - (pe[x] - y) / 30) * .62, alvo = [58, 50, 44];   // marrom acinzentado (o marrom puro some na madeira)                       // pé da porta encardido (barro, respingo)
         const mancha = ((((Math.floor(x / 4) + 3) * 73856093) ^ ((Math.floor(y / 5) + 5) * 19349663)) >>> 0) % 1000 / 1000; if (mancha < .22) t = Math.max(t, .16);   // manchas maiores
-        const pt = rnd(1); if (pt < .012) t = Math.max(t, .22); if (t > 0) mis(alvo, t);   // poucos pontinhos escuros, bem fracos (dono: os pontinhos brancos pareciam catapora; tirados)
+        const pt = rnd(1); if (pt < .012) t = Math.max(t, .22); if (t > 0) mis(alvo, t);
+        { const r2 = p[i], g2 = p[i + 1], b2 = p[i + 2], dE = x - xm0 - 4, dT = topoM[x] >= 0 ? y - topoM[x] - 4 : 99,   /* o batente tem ~4 px: a sombra começa na folha, logo depois dele */ s1 = dE >= 0 && dE < 6 ? (6 - dE) / 6 * .55 : 0, s2 = dT >= 0 && dT < 6 ? (6 - dT) / 6 * .55 : 0, sh = Math.max(s1, s2);   // sombra do batente: canto esquerdo e embaixo da verga (porta recuada)
+          if (sh > 0) { p[i] = r2 + (30 - r2) * sh; p[i + 1] = g2 + (24 - g2) * sh; p[i + 2] = b2 + (20 - b2) * sh; } }   // poucos pontinhos escuros, bem fracos (dono: os pontinhos brancos pareciam catapora; tirados)
         continue; }
       const lum = (r + gg + b) / 3 / PINTURA.ref, cor = pe[x] - y < PINTURA.faixa ? PINTURA.baixo : PINTURA.topo; p[i] = Math.min(255, cor[0] * lum); p[i + 1] = Math.min(255, cor[1] * lum); p[i + 2] = Math.min(255, cor[2] * lum); }
     g.putImageData(D, 0, 0); } catch (e) { return im; }
