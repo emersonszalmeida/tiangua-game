@@ -324,7 +324,12 @@ function pintaPeca(im) { let c = PINTADAS.get(im); if (c) return c; const W = im
     const n = Math.min(4, W), p0 = Math.max(...baixo.slice(0, n)), p1 = Math.max(...baixo.slice(W - n)), reta = x => W > 1 ? p0 + (p1 - p0) * x / (W - 1) : p0, pe = baixo.map((b, x) => b >= reta(x) - 8 ? b : Math.round(reta(x)));   // coluna normal: o pé dela; coluna do vão (pé bem acima da reta): a reta
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (!p[i + 3]) continue; const r = p[i], gg = p[i + 1], b = p[i + 2];
       if (r + gg + b < 150) continue;                                       // contorno escuro
-      if (r > gg + 25 && r > b + 40 && r - b > 60 && gg < 120) continue;     // madeira das portas
+      if (r > gg + 25 && r > b + 40 && r - b > 60 && gg < 120) {             // madeira das portas: não leva tinta, só um pouco de SUJEIRA (dono, 2026-11-30)
+        const rnd = k => ((((x + 13) * 2654435761) ^ ((y + 7) * 40503) ^ (k * 97)) >>> 0) % 1000 / 1000, mis = (alvo, t) => { p[i] = r + (alvo[0] - r) * t; p[i + 1] = gg + (alvo[1] - gg) * t; p[i + 2] = b + (alvo[2] - b) * t; };
+        let t = Math.max(0, 1 - (pe[x] - y) / 30) * .62, alvo = [58, 50, 44];   // marrom acinzentado (o marrom puro some na madeira)                       // pé da porta encardido (barro, respingo)
+        const mancha = ((((Math.floor(x / 4) + 3) * 73856093) ^ ((Math.floor(y / 5) + 5) * 19349663)) >>> 0) % 1000 / 1000; if (mancha < .22) t = Math.max(t, .16);   // manchas maiores
+        const pt = rnd(1); if (pt < .012) t = Math.max(t, .22); if (t > 0) mis(alvo, t);   // poucos pontinhos escuros, bem fracos (dono: os pontinhos brancos pareciam catapora; tirados)
+        continue; }
       const lum = (r + gg + b) / 3 / PINTURA.ref, cor = pe[x] - y < PINTURA.faixa ? PINTURA.baixo : PINTURA.topo; p[i] = Math.min(255, cor[0] * lum); p[i + 1] = Math.min(255, cor[1] * lum); p[i + 2] = Math.min(255, cor[2] * lum); }
     g.putImageData(D, 0, 0); } catch (e) { return im; }
   PINTADAS.set(im, c); return c; }
