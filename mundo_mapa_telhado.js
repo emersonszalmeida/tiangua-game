@@ -35,6 +35,7 @@ const TELHADO = (() => {
   // desenha o telhado inteiro numa imagem (feita uma vez só para cada formato de casa)
   // ruído suave (0 a 1), para manchas de formato irregular
   const ruido = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = t => t * t * (3 - 2 * t), a = acaso(i, j), b = acaso(i + 1, j), c = acaso(i, j + 1), d = acaso(i + 1, j + 1); return a + (b - a) * s(u) + (c - a) * s(v) + (a - b - c + d) * s(u) * s(v); };
+  const mistura = (c, a, t) => c.map((v, i) => Math.round(v + (a[i] - v) * t));
   function pinta(cels) {
     // as paredes do fundo (norte e oeste) têm a espessura para o lado de fora: o canto delas passa T além da célula
     const tem = (cx, cy) => cels.has(cx + ',' + cy), T = typeof CASA !== 'undefined' ? CASA.T : 0, TN = T + 1.6 / 64, base = (x, y) => { for (const [a, b] of [[0, 0], [T, 0], [0, TN], [T, TN]]) { const cx = Math.floor(x + a), cy = Math.floor(y + b); if (tem(cx, cy)) return [cx, cy]; } return null; }, naCasa = (x, y) => !!base(x, y);
@@ -58,9 +59,15 @@ const TELHADO = (() => {
         const dx = alt(x + .07, y) - alt(x - .07, y), dy = alt(x, y + .07) - alt(x, y - .07);
         const face = Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 'frente' : 'tras') : (dx < 0 ? 'direita' : 'esquerda');
         const ao = face === 'frente' || face === 'tras' ? x * 64 : y * 64;
-        if (estilo === 'ceramica') { const luz = { frente: 6, esquerda: 16, direita: -28, tras: -14 }[face], fila = Math.floor((topo - PAREDE) / 5), col = Math.floor((ao + (fila % 2) * 4) / 8), junta = ((ao + (fila % 2) * 4) % 8 + 8) % 8, base = [[168, 84, 52], [182, 96, 58], [150, 72, 48], [172, 102, 66]][Math.floor(acaso(col, fila) * 4)];
-          cor = tom(base, luz + ((topo - PAREDE) % 5 < 1.2 ? -34 : junta < 1 ? -22 : junta < 3 ? 14 : 0)); if (acaso(Math.floor(x * 12), Math.floor(y * 12) + 3) > .95) cor = tom(cor, -18);
-          if (Math.abs(Math.abs(dx) - Math.abs(dy)) < .6 && Math.abs(dx) > 1) cor = tom([186, 108, 68], luz); }   // espigões
+        // telha de barro VELHA, sem cara de suja (dono, 2026-12-01): cor queimada de sol, manchas fracas de tempo, um pouco de limo nas emendas
+        if (estilo === 'ceramica') { const luz = { frente: 6, esquerda: 16, direita: -28, tras: -14 }[face], fila = Math.floor((topo - PAREDE) / 5), col = Math.floor((ao + (fila % 2) * 4) / 8), junta = ((ao + (fila % 2) * 4) % 8 + 8) % 8, alto = (topo - PAREDE) % 5, sombra = alto < 1.2;
+          const base = [[162, 86, 59], [170, 96, 65], [153, 80, 56], [165, 98, 70]][Math.floor(acaso(col, fila) * 4)];   // tons próximos: sem telhas escuras nem claras (dono)
+          const gasto = Math.max(0, ruido(x * 1.3 + 5, y * 1.3) * .7 + ruido(x * 4, y * 4 + 9) * .3 - .5) * 1.2;   // manchas largas e fracas de tempo
+          cor = mistura(base, [152, 118, 96], Math.round(Math.min(.25, gasto) * 8) / 8);
+          cor = tom(cor, luz + (sombra ? -32 : junta < 1 ? -21 : junta < 3 ? 12 : 0));
+          if ((sombra || junta < 1) && ruido(x * 2.2 + 20, y * 2.2) > .72) cor = mistura(cor, [92, 88, 56], .3);   // limo
+          if (acaso(Math.floor(x * 12), Math.floor(y * 12) + 3) > .955) cor = tom(cor, -15);
+          if (Math.abs(Math.abs(dx) - Math.abs(dy)) < .6 && Math.abs(dx) > 1) cor = [134, 72, 50]; }   // espigões: um tom só, sem pontos claros (dono)
         else if (estilo === 'zinco') { const onda = Math.floor(((x * 64) % 6 + 6) % 6), base = [[168, 176, 182], [188, 196, 200], [150, 158, 166], [124, 132, 142], [138, 146, 154], [158, 166, 172]][onda]; cor = base;
           const px_ = Math.floor(x * 64), py_ = Math.floor(y * 64), junta = ((py_ % 44) + 44) % 44;
           // sujeira (sem ferrugem): manchas grandes de poeira, escorridos que descem a chapa, limo juntado nas emendas e pontinhos

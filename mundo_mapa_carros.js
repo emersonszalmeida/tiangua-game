@@ -16,25 +16,19 @@ MT.vaga = () => {
 // Em PIXELS (dono, 2026-11-30): pintada ponto a ponto, 1 pixel do jogo cada, sem borda borrada; guardada pronta para cada uma das 16 direções.
 const SOMBRA_CARRO = { LARG: 1.85, COMP: 4.3, RAIO: .45, FORA: .35 };   // metros
 const SOMBRAS_CARRO = new Map();
-function desenhoSombraCarro(dir, ppm) { const k = dir + '|' + ppm; let s = SOMBRAS_CARRO.get(k); if (s) return s;
-  const a = dir * Math.PI / 8, sn = Math.sin(a), cs = Math.cos(a), S = SOMBRA_CARRO, R = Math.ceil(Math.hypot(S.LARG + S.FORA, S.COMP + S.FORA) / 2 * ppm) + 2;
+function desenhoSombraCarro(dir, ppm, meio, larg) { const k = dir + '|' + ppm + '|' + (meio || '') + '|' + (larg || ''); let s = SOMBRAS_CARRO.get(k); if (s) return s;
+  const a = dir * Math.PI / 8, sn = Math.sin(a), cs = Math.cos(a), S = meio ? { ...SOMBRA_CARRO, LARG: larg * 1.7, COMP: meio * 1.7 } : SOMBRA_CARRO, R = Math.ceil(Math.hypot(S.LARG + S.FORA, S.COMP + S.FORA) / 2 * ppm) + 2;
   const cv = document.createElement('canvas'); cv.width = cv.height = 2 * R; const g = cv.getContext('2d');
   const dentro = (lado, frente, m) => { const r = S.RAIO + m / 2, qx = Math.abs(lado) - ((S.LARG + m) / 2 - r), qy = Math.abs(frente) - ((S.COMP + m) / 2 - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) <= r; };
   for (let j = 0; j < 2 * R; j++) for (let i = 0; i < 2 * R; i++) { const x = (i + .5 - R) / ppm, y = 2 * (j + .5 - R) / ppm, lado = cs * x - sn * y, frente = sn * x + cs * y;   // tela -> (lado, frente) em metros
     if (!dentro(lado, frente, S.FORA)) continue; g.fillStyle = dentro(lado, frente, 0) ? 'rgba(14,14,18,.33)' : 'rgba(14,14,18,.14)'; g.fillRect(i, j, 1, 1); }
   s = { cv, R }; SOMBRAS_CARRO.set(k, s); return s; }
-function sombraCarro(ctx, sx, sy, dir16, ppm) { const s = desenhoSombraCarro(((Math.round(dir16) % 16) + 16) % 16, ppm);
+function sombraCarro(ctx, sx, sy, dir16, ppm, meio, larg) { const s = desenhoSombraCarro(((Math.round(dir16) % 16) + 16) % 16, ppm, meio, larg);
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(s.cv, Math.round(sx) - s.R, Math.round(sy) - s.R); ctx.restore(); }
-// carro vermelho: a mesma folha do carro parado, com o azul da lataria virando vermelho (a cabine escura e as rodas ficam como estão)
+// carro vermelho: folha própria, com a mesma pintura do azul (carros/gera_carro.html?cor=vermelho)
 const CARRO_VERM = (() => {
-  let im = null, cv = null;   // a folha (sprites_jogo.js) só existe depois que a página carrega: começa a usar no primeiro desenho
-  const recolore = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
-    for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, dl = mx - mn; if (dl < .07 || b < mx - 1e-6 || l < .22) continue;   // só tons azulados claros
-      const s = l > .5 ? dl / (2 - mx - mn) : dl / (mx + mn), nr = Math.min(1, l * 1 + s * .35), tom = 1 - Math.min(1, s * 1.4 + .15);   // vermelho: mantém o brilho, satura
-      const R = Math.min(1, l + (1 - l) * s * .9 + .04), G = Math.max(0, l * (1 - s * 1.35) * .8), B = Math.max(0, l * (1 - s * 1.2) * .78);
-      p[i] = Math.round(R * 255); p[i + 1] = Math.round(G * 255); p[i + 2] = Math.round(B * 255); }
-    g.putImageData(d, 0, 0); return c; };
-  return { desenha(ctx, tx, ty, dir) { if (!im) { im = new Image(); im.src = CARRO_B64.parado; } if (!im.complete || !im.naturalWidth) return; if (!cv) cv = recolore(); const meta = CARRO_META.parado, [cw, ch] = meta.cell, sx = Math.round((tx - ty) * 64 + M * 64), sy = Math.round((tx + ty) * 32), lin = Math.round(dir * meta.dirs.length / 16) * ch;
+  let im = null;   // a folha (sprites_jogo.js) só existe depois que a página carrega: começa a usar no primeiro desenho
+  return { desenha(ctx, tx, ty, dir) { if (!im) { im = new Image(); im.src = CARRO_B64.vermelho; } if (!im.complete || !im.naturalWidth) return; const meta = CARRO_META.vermelho, [cw, ch] = meta.cell, sx = Math.round((tx - ty) * 64 + M * 64), sy = Math.round((tx + ty) * 32), lin = Math.round(dir * meta.dirs.length / 16) * ch;
     sombraCarro(ctx, sx, sy, dir, MAPACHAO.PPM);
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, lin, cw, ch, sx - Math.round(meta.anchor[0]), sy - Math.round(meta.anchor[1]), cw, ch); ctx.restore(); } };
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, lin, cw, ch, sx - Math.round(meta.anchor[0]), sy - Math.round(meta.anchor[1]), cw, ch); ctx.restore(); } };
 })();

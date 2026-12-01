@@ -36,7 +36,7 @@ if (!s.includes('luta.js')) ERR('fim do arquivo');
 const B = {};
 for (const n of ['parado', 'andar', 'correr', 'dano', 'jab', 'morrer', 'luta']) B[n] = 'data:image/png;base64,' + fs.readFileSync('animacao3d/sprites/' + n + '.png').toString('base64');
 const IMG64 = f => 'data:image/png;base64,' + fs.readFileSync('carros/sprites/' + f + '.png').toString('base64'), META = f => JSON.parse(fs.readFileSync('carros/sprites/' + f + '.json', 'utf8'));
-const NOMES = { parado: 'NormalCar1', entrar: 'NormalCar1_entrar', sair: 'NormalCar1_sair', dirigir: 'NormalCar1_dirigir', entrarP: 'NormalCar1_entrarP', sairP: 'NormalCar1_sairP', dirigirP: 'NormalCar1_dirigirP' };
+const NOMES = { parado: 'NormalCar1', entrar: 'NormalCar1_entrar', sair: 'NormalCar1_sair', dirigir: 'NormalCar1_dirigir', entrarP: 'NormalCar1_entrarP', sairP: 'NormalCar1_sairP', dirigirP: 'NormalCar1_dirigirP', vermelho: 'NormalCar1_vermelho' };
 const CB = {}, CM = {}; for (const [k, f] of Object.entries(NOMES)) { CB[k] = IMG64(f); CM[k] = META(f); }
 fs.writeFileSync('sprites_jogo.js', '// GERADO por faz_mundo_sprites.mjs: folhas de sprites embutidas\nconst SPRITES_B64 = ' + JSON.stringify(B) + ';\nconst CARRO_B64 = ' + JSON.stringify(CB) + ';\nconst CARRO_META = ' + JSON.stringify(CM) + ';\n');
 fs.writeFileSync('mundo.html', s.replace(/\n/g, '\r\n'));

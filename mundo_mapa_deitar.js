@@ -59,6 +59,8 @@ const DEITAR = (() => {
       depoisDe(500, () => { veu.style.opacity = 1; depoisDe(1100, () => { passaTempo(); dia = luzDoDia(); depoisDe(700, () => { veu.style.opacity = 0; depoisDe(1000, () => { depois(); cur.dormindo = false; cur.levantaSozinho = true; }); }); }); });
     });
   }
+  // começa o jogo já deitado (dono: "o jogo começa com ele levantando"): devolve a função que o faz levantar
+  function acordar(m) { folha(); const p = plano(m), cur = E = { ...p, fase: 'deitado', t0: performance.now(), de0: p.pe, jogo: J, soltou: false, dormindo: true, caminho: [] }; [hx, hy] = p.pe; return () => { if (E !== cur) return; cur.dormindo = false; cur.levantaSozinho = true; }; }
   function pinta(g) {
     const im = folha(); if (!E || !im) return; const k = quadro(P.ts), [cw, ch] = FOLHA_DEITAR.cell, a = FOLHA_DEITAR.ancoras[E.linha], u = Math.max(0, Math.min(1, (k - MUDA[0]) / (MUDA[1] - MUDA[0]))), ap = E.apoio.map((v, i) => v + (E.deitado[i] - v) * u), X = sxm(...ap), Y = sym(...ap);
     if (k < COM_SOMBRA) { const bx = Math.round(sxm(...E.pe)), by = Math.round(sym(...E.pe)); g.fillStyle = 'rgba(20,20,24,' + (.3 * (1 - k / COM_SOMBRA)).toFixed(2) + ')'; for (const [dy, hw] of [[-6, 5], [-5, 7], [-4, 8], [-3, 9], [-2, 9], [-1, 9], [0, 8], [1, 7], [2, 5]]) g.fillRect(bx - hw, by + dy, hw * 2 + 1, 1); }
@@ -69,5 +71,5 @@ const DEITAR = (() => {
   const item = () => escondeJogador() ? { d: ajustaMuro(E.m, dMovel(E.m)) + .001, jog: true, f: () => pinta(ctx) } : null;
   function interage() { if (!E) return false; if (E.fase === 'deitado' && !E.dormindo) levantar(); return true; }
   const rotulo = () => E && E.fase === 'deitado' && !E.dormindo && !E.levantaSozinho ? 'Levantar' : '';
-  return { deitar, dormir, levantar, passo, pinta, item, escondeJogador, interage, rotulo, ativo: () => !!E, fase: () => E ? E.fase : '' };
+  return { deitar, acordar, dormir, levantar, passo, pinta, item, escondeJogador, interage, rotulo, ativo: () => !!E, fase: () => E ? E.fase : '' };
 })();

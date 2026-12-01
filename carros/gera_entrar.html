@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Gera entrar/sair do carro</title><style>body{background:#222;color:#ddd;font:14px system-ui}</style></head><body><div id="where">carregando</div>
-<script src="../animacao3d/three.min.js"></script><script src="../animacao3d/sprites_motor_carro.js"></script><script src="../animacao3d/pintura_dados.js"></script><script src="../animacao3d/cabecas_dados.js"></script><script src="../animacao3d/cabeca3d.js"></script><script src="dados_carro.js"></script><script src="tempos.js"></script>
+<script src="../animacao3d/three.min.js"></script><script src="../animacao3d/sprites_motor_carro.js"></script><script src="../animacao3d/pintura_dados.js"></script><script src="../animacao3d/cabecas_dados.js"></script><script src="../animacao3d/cabeca3d.js"></script><script src="dados_carro.js"></script><script src="dados_transito.js"></script><script src="estilo_carro.js"></script><script src="tempos.js"></script>
 <script>
 // Personagem (modelo 3D + Mixamo + cabeça do dono) e carro na MESMA câmera; juntados em 2D com teste de profundidade (o personagem some atrás da lataria e aparece fraco atrás do vidro).
 const T = THREE, FW = E.FW, FH = E.FH, PPM = 65 / 1.76, EL = Math.atan(.5), DIRS = ['S', 'SSE', 'SE', 'ESE', 'E', 'ENE', 'NE', 'NNE', 'N', 'NNW', 'NW', 'WNW', 'W', 'WSW', 'SW', 'SSW'], ANGD = Object.fromEntries(DIRS.map((d, i) => [d, i * 22.5]));
@@ -10,6 +10,8 @@ const ESC = 1.3, ESC_Y = 1.1, TONS = [[.30, .62], [.65, .82], [9, 1]], TOL_D = .
 if (Q.get('ax')) E.CFG.ax = +Q.get('ax'); if (Q.get('az')) E.CFG.az = +Q.get('az'); if (Q.get('piso')) E.CFG.piso = +Q.get('piso');
 const srgb = c => Math.round(255 * (c <= .0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - .055));
 // ---- carro ----
+// ?v=<nome>: um dos carros do trânsito (faz_transito.mjs) no lugar do carro do jogador
+const VAR = VARIANTES.find(x => x.nome === new URLSearchParams(location.search).get('v')); if (VAR) Object.assign(CARRO, { nome: VAR.nome }, MODELOS[VAR.modelo]);
 const MAT = {}; { let m = null; for (const l of CARRO.mtl.split('\n')) { const p = l.trim().split(/\s+/); if (p[0] === 'newmtl') m = MAT[p[1]] = { id: Object.keys(MAT).length + 1, nome: p[1] }; else if (p[0] === 'Kd' && m) m.cor = [srgb(+p[1]), srgb(+p[2]), srgb(+p[3])]; } }
 const V = [], objs = []; let atual = null, mat = null;
 for (const l of CARRO.obj.split('\n')) { const p = l.trim().split(/\s+/);
@@ -26,6 +28,10 @@ objs.forEach(o => { if (!/Wheel/.test(o.nome)) { raizC.add(constroi(o.tris, [0, 
   const lados = /Back/.test(o.nome) ? [o.tris.filter(t => t.v.reduce((s, k) => s + V[k][0], 0) < 0), o.tris.filter(t => t.v.reduce((s, k) => s + V[k][0], 0) >= 0)] : [o.tris];
   for (const ts of lados) { const g = constroi(ts, centroDe(ts)); raizC.add(g); rodas.push(g); } });
 raizC.scale.set(ESC, ESC * ESC_Y, ESC);
+// nas variantes o banco do motorista muda conforme o modelo (referência: NormalCar1, o carro do jogador: meia largura .9, banco em z -.065, peitoril dos vidros em .77)
+let MEDE = null;
+if (VAR) { const m = ESTILO_CARRO.medidas(V, objs, VAR.teto); MEDE = { ...m.modelo, corpo: VAR.corpo };
+  if (!Q.get('ax')) E.CFG.ax = +(.58 * m.largura / .9).toFixed(3); if (!Q.get('az')) E.CFG.az = +(.35 + (m.banco + .065) * ESC).toFixed(3); if (!Q.get('piso')) E.CFG.piso = +(.2 + (m.vidros.mn[1] - .77) * ESC * ESC_Y * .6).toFixed(3); }
 const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
 const rd = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, preserveDrawingBuffer: true }); rd.setPixelRatio(1); rd.setSize(FW, FH, false); rd.setClearColor(0, 0);
 const cena = new T.Scene(); cena.add(raizC); const luz = new T.DirectionalLight(0xffffff, 1); luz.position.set(-1, 1.4, 1.2); cena.add(luz);
@@ -36,14 +42,10 @@ function leitura() { const c = document.createElement('canvas'); c.width = FW; c
 function carro(ang, q = 0) {
   for (const r of rodas) r.rotation.x = q * 18 * Math.PI / 180;   // 18° por quadro (igual a gera_carro.html)
   raizC.rotation.y = ang * Math.PI / 180; raizC.updateMatrixWorld(true);
-  luz.visible = true; for (const m of malhas) m.material = lumM(m.userData.m); rd.render(cena, cam); const L = leitura();
-  luz.visible = false; for (const m of malhas) m.material = idM(m.userData.m); rd.render(cena, cam); const I = leitura();
+  const { px, I } = ESTILO_CARRO.quadro({ T, rd, cena, cam, luz, raiz: raizC, malhas, rodas, MAT, lumM, idM, leitura, FW, FH, cor: VAR ? VAR.cor : 'azul', modelo: MEDE || undefined });   // mesma pintura do carro parado (estilo_carro.js)
   cena.overrideMaterial = profC; rd.render(cena, cam); const D = leitura(); cena.overrideMaterial = null;
-  const nomes = Object.keys(MAT), px = new Uint8ClampedArray(FW * FH * 4), dep = new Float32Array(FW * FH).fill(1e9), jan = new Uint8Array(FW * FH), id = (x, y) => (x < 0 || y < 0 || x >= FW || y >= FH) ? 0 : (I[(y * FW + x) * 4 + 3] ? Math.round(I[(y * FW + x) * 4]) : 0), esc = (c, f) => c.map(v => Math.round(v * f));
-  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const a = id(x, y); if (!a) continue; const m = MAT[nomes[a - 1]], i = (y * FW + x) * 4, v = (L[i] + L[i + 1] + L[i + 2]) / 3 / 255;
-    let col = esc(m.cor, TONS.find(t => v < t[0])[1]); const nb = [id(x - 1, y), id(x + 1, y), id(x, y - 1), id(x, y + 1)];
-    if (nb.some(n => n === 0)) col = esc(m.cor, .4); else if (nb.some(n => n !== a && n > a)) col = esc(m.cor, .55);
-    px.set([col[0], col[1], col[2], 255], i); dep[y * FW + x] = 2 + D[i] / 255 * 8; if (m.nome === 'Windows') jan[y * FW + x] = 1; }
+  const nomes = Object.keys(MAT), dep = new Float32Array(FW * FH).fill(1e9), jan = new Uint8Array(FW * FH);
+  for (let k = 0; k < FW * FH; k++) { if (!px[k * 4 + 3]) continue; dep[k] = 2 + D[k * 4] / 255 * 8; if (nomes[Math.round(I[k * 4]) - 1] === 'Windows') jan[k] = 1; }
   return { px, dep, jan };
 }
 // ---- cabeça do dono (igual a sprites_gera.html) ----

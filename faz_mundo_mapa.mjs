@@ -38,7 +38,7 @@ troca('if (TERR.cv) ctx.drawImage(TERR.cv, 0, 0);', `{ const X0 = -391.8, Z0 = 1
   // ao descer do carro, se a porta der em parede, o personagem vai para o ponto livre mais perto; sombra = pegada do carro (sombraCarro em mundo_mapa_carros.js)
   tr('  function bate(x, y) {', "  // ao descer do carro o personagem fica ao lado da porta; se ali for parede, árvore ou o próprio carro (carro estacionado colado no muro), vai para o ponto livre mais perto (dono, 2026-11-29: \"saiu do carro e ficou preso na parede\")\n  function desprende() { const semParede = (x, y) => { for (let i = 1; i <= 30; i++) { const u = i / 30, px = c.x + (x - c.x) * u, py = c.y + (y - c.y) * u; try { if (bateParede(px, py)) return false; } catch (e) { return true; } } return true; };   // do centro do carro até o ponto sem atravessar parede (não pula para dentro de outro cômodo)\n    const ok = (x, y) => pontoLivre(x, y) && !bate(x, y) && semParede(x, y); if (ok(hx, hy)) return;\n    for (let r = .1; r <= 4; r += .1) for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; if (ok(x, y)) { hx = x; hy = y; return; } } }\n  function bate(x, y) {");
   tr("    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; }", "    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; desprende(); }");
-  tr("      ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill();", "      if (typeof sombraCarro === 'function') sombraCarro(ctx, sx, sy, c.dir, PPM); else { ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill(); }");
+  tr("      ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill();", "      if (typeof sombraCarro === 'function') sombraCarro(ctx, sx, sy, c.dir, PPM, medida && medida.meio, medida && medida.largura); else { ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill(); }");
   fs.writeFileSync('carro_mapa.js', t); }
 troca('<script src="carro.js"></script>', '<script src="carro_mapa.js"></script>');
 troca('<script src="mundo_mapa_terreno.js"></script>', '<script src="mundo_mapa_terreno.js"></script><script src="mundo_mapa_carros.js"></script>');
@@ -168,6 +168,18 @@ troca('Clique: interagir e socar · ', 'Clique: interagir e socar · E: carro ·
 // TELHADO (mundo_mapa_telhado.js): desenhado depois da luz da cena; o estilo é escolhido no editor e fica com a casa
 troca('<script src="mundo_mapa_banheiro.js"></script>', '<script src="mundo_mapa_banheiro.js"></script><script src="mundo_mapa_telhado.js"></script>');
 troca('ctx.restore(); ambiente(now);', 'ctx.restore(); ambiente(now); TELHADO.desenha();');
+// CELULAR (mundo_mapa_celular.js + folhas de faz_celular.mjs): botão, tela grande e ligação
+troca('<script src="carro_mapa.js"></script>', '<script src="carro_mapa.js"></script><script src="mundo_mapa_celular_folha.js"></script><script src="mundo_mapa_celular_mao.js"></script><script src="mundo_mapa_celular.js"></script>');
+// ABERTURA E 1ª MISSÃO (mundo_mapa_missao1.js): roteiro do dono
+troca('<script src="mundo_mapa_celular.js"></script>', '<script src="mundo_mapa_celular.js"></script><script src="mundo_mapa_missao1.js"></script>');
+// MAPA NA TELA COM ROTA (mundo_mapa_minimapa.js)
+troca('<script src="mundo_mapa_missao1.js"></script>', '<script src="mundo_mapa_missao1.js"></script><script src="mundo_mapa_minimapa.js"></script>');
+// FARÓIS DO CARRO (mundo_mapa_farol.js)
+troca('<script src="mundo_mapa_minimapa.js"></script>', '<script src="mundo_mapa_minimapa.js"></script><script src="mundo_mapa_farol.js"></script>');
+// TRÂNSITO (mundo_mapa_transito.js; os desenhos vêm de faz_transito.mjs)
+troca('<script src="mundo_mapa_farol.js"></script>', '<script src="mundo_mapa_farol.js"></script><script src="mundo_mapa_transito_folha.js"></script><script src="mundo_mapa_transito.js"></script>');
+// MOTORISTA QUE DESCE PARA BRIGAR (mundo_mapa_motorista.js; faz_grito.mjs e faz_roubo.mjs geram os desenhos)
+troca('<script src="mundo_mapa_transito.js"></script>', '<script src="mundo_mapa_transito.js"></script><script src="mundo_mapa_grito_folha.js"></script><script src="mundo_mapa_motorista.js"></script>');
 if (falhou) { console.log(falhou + ' trocas falharam; mundo_mapa.html NÃO escrito'); process.exit(1); }
 fs.writeFileSync('mundo_mapa.html', s.replace(/\n/g, '\r\n'));
 console.log('mundo_mapa.html escrito', s.length, 'bytes');

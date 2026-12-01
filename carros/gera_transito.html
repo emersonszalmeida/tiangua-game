@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Gera trânsito</title><style>body{background:#222;color:#ddd;font:14px system-ui}</style></head><body><div id="where">carregando</div>
+<script src="../animacao3d/three.min.js"></script><script src="dados_transito.js"></script><script src="estilo_carro.js"></script>
+<script>
+// Folhas dos carros do trânsito (pacote Quaternius CC0): mesma câmera, escala e pintura do carro do jogador, com motorista visto pelos vidros.
+// 16 direções x 4 quadros de roda; "lentes" = só os pixels dos faróis (uma coluna, 16 direções), para acender à noite.
+const T = THREE, PPM = 65 / 1.76, EL = Math.atan(.5), FW = 288, FH = 208, NQ = 4, PASSO = 18, ESC = 1.3, ESC_Y = 1.1;
+const srgb = c => Math.round(255 * (c <= .0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - .055));
+const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
+const rd = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, preserveDrawingBuffer: true }); rd.setPixelRatio(1); rd.setSize(FW, FH, false); rd.setClearColor(0, 0);
+const cam = new T.OrthographicCamera(-FW / PPM / 2, FW / PPM / 2, FH / PPM / 2, -FH / PPM / 2, .1, 40), CY = .55;
+cam.position.set(0, CY + Math.sin(EL) * 12, Math.cos(EL) * 12); cam.lookAt(0, CY, 0); cam.updateMatrixWorld(true);
+const o0 = new T.Vector3(0, 0, 0).project(cam), AX = (o0.x + 1) / 2 * FW, AY = (1 - o0.y) / 2 * FH;
+function leitura() { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); return x.getImageData(0, 0, FW, FH).data; }
+function gera(v) {
+  const dados = MODELOS[v.modelo], MAT = {}; { let m = null; for (const l of dados.mtl.split('\n')) { const p = l.trim().split(/\s+/); if (p[0] === 'newmtl') m = MAT[p[1]] = { id: Object.keys(MAT).length + 1 }; } }
+  const V = [], objs = []; let atual = null, mat = null;
+  for (const l of dados.obj.split('\n')) { const p = l.trim().split(/\s+/);
+    if (p[0] === 'v') V.push([+p[1], +p[2], +p[3]]); else if (p[0] === 'o') { atual = { nome: p[1], tris: [] }; objs.push(atual); } else if (p[0] === 'usemtl') mat = p[1];
+    else if (p[0] === 'f') { const ix = p.slice(1).map(s => +s.split('/')[0] - 1); for (let i = 1; i < ix.length - 1; i++) atual.tris.push({ m: mat, v: [ix[0], ix[i], ix[i + 1]] }); } }
+  const raiz = new T.Group(), lum = new Map(), idm = new Map(), malhas = [], rodas = [];
+  const lumM = n => { if (!lum.has(n)) lum.set(n, new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide })); return lum.get(n); };
+  const idM = n => { if (!idm.has(n)) idm.set(n, new T.MeshBasicMaterial({ color: new T.Color(MAT[n].id / 255, 0, 0), side: T.DoubleSide })); return idm.get(n); };
+  const constroi = (tris, centro) => { const g = new T.Group(), por = {}; for (const t of tris) (por[t.m] = por[t.m] || []).push(t);
+    for (const [m, ts] of Object.entries(por)) { const pos = []; for (const t of ts) for (const i of t.v) pos.push(V[i][0] - centro[0], V[i][1] - centro[1], V[i][2] - centro[2]); const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); const me = new T.Mesh(geo, lumM(m)); me.userData.m = m; g.add(me); malhas.push(me); }
+    g.position.set(...centro); return g; };
+  const caixa = vs => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const i of vs) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], V[i][k]); mx[k] = Math.max(mx[k], V[i][k]); } return { mn, mx, c: mn.map((a, k) => (a + mx[k]) / 2) }; };
+  raiz.scale.set(ESC, ESC * ESC_Y, ESC);
+  const eixos = [];
+  for (const o of objs) { if (!/Wheel/.test(o.nome)) { raiz.add(constroi(o.tris, [0, 0, 0])); continue; }
+    const lados = /Back/.test(o.nome) ? [o.tris.filter(t => t.v.reduce((s, k) => s + V[k][0], 0) < 0), o.tris.filter(t => t.v.reduce((s, k) => s + V[k][0], 0) >= 0)] : [o.tris];
+    for (const ts of lados) { const c = caixa(ts.flatMap(t => t.v)).c, g = constroi(ts, c); eixos.push(Math.abs(c[2])); raiz.add(g); rodas.push(g); } }
+  const todos = caixa(V.map((_, i) => i)), vidros = caixa(objs.flatMap(o => o.tris).filter(t => t.m === 'Windows').flatMap(t => t.v)), meio = Math.max(-todos.mn[2], todos.mx[2]);
+  const modelo = { corpo: v.corpo, eixo: eixos.reduce((a, b) => a + b, 0) / eixos.length, ponta: meio - .25, portas: meio / 2.11, teto: v.teto || 0, mn: todos.mn.map(a => a - .12), rg: Math.max(...todos.mx.map((a, k) => a - todos.mn[k])) + .3 };
+  // motorista: cabeça, cabelo e tronco no banco da esquerda (+x), vistos através dos vidros
+  const motorista = new T.Group(), hv = vidros.mx[1] - vidros.mn[1], yc = vidros.mn[1] + hv * .34, xm = todos.mx[0] * .4, zm = vidros.c[2] + (vidros.mx[2] - vidros.mn[2]) * .08;
+  const bola = (r, x, y, z, cor, sy = 1, sz = 1) => { const m = new T.Mesh(new T.SphereGeometry(r, 12, 10), new T.MeshBasicMaterial({ color: cor })); m.position.set(x, y, z); m.scale.set(1, sy, sz); motorista.add(m); };
+  bola(.125, xm, yc, zm, 0xb98a6c); bola(.13, xm, yc + .055, zm - .025, 0x33241c, .75); bola(.22, xm, yc - .25, zm - .03, v.camisa, .72, .7); raiz.add(motorista);
+  const cena = new T.Scene(); cena.add(raiz); const luz = new T.DirectionalLight(0xffffff, 1); luz.position.set(-1, 1.4, 1.2); cena.add(luz);
+  const preto = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide });
+  const fr = [], lentes = [], vazio = []; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let r = 0; r < 16; r++) for (let q = 0; q < NQ; q++) {
+    raiz.rotation.y = r * 22.5 * Math.PI / 180; for (const g of rodas) g.rotation.x = q * PASSO * Math.PI / 180; raiz.updateMatrixWorld(true);
+    motorista.visible = false; const { px, I } = ESTILO_CARRO.quadro({ T, rd, cena, cam, luz, raiz, malhas, rodas, MAT, lumM, idM, leitura, FW, FH, cor: v.cor, modelo });
+    if (!q) vazio.push(Uint8ClampedArray.from(px));
+    motorista.visible = true; for (const m of malhas) { m.material = preto; m.visible = m.userData.m !== 'Windows'; } rd.render(cena, cam); const D = leitura(); for (const m of malhas) m.visible = true;
+    const nomes = Object.keys(MAT), vid = nomes.indexOf('Windows') + 1, far = nomes.indexOf('Headlights') + 1;
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] && Math.round(I[i]) === vid && D[i + 3] && D[i] + D[i + 1] + D[i + 2] > 20 && px[i] + px[i + 1] + px[i + 2] > 100) for (let k = 0; k < 3; k++) px[i + k] = px[i + k] * .3 + D[i + k] * .7;
+    if (!q) { const l = new Uint8ClampedArray(px.length); for (let i = 0; i < px.length; i += 4) if (px[i + 3] && Math.round(I[i]) === far && px[i] + px[i + 1] > 180) l.set([255, px[i + 1] > 150 ? 250 : 236, px[i + 1] > 150 ? 232 : 170, 255], i); lentes.push(l); }
+    fr.push(px); for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (px[(y * FW + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+  const folha = (quadros, cols) => { const sh = document.createElement('canvas'); sh.width = cw * cols; sh.height = ch * 16; const sx = sh.getContext('2d'); quadros.forEach((px, k) => { const t = document.createElement('canvas'); t.width = FW; t.height = FH; t.getContext('2d').putImageData(new ImageData(px, FW, FH), 0, 0); sx.drawImage(t, x0, y0, cw, ch, (k % cols) * cw, Math.floor(k / cols) * ch, cw, ch); }); return sh.toDataURL('image/png'); };
+  return { nome: v.nome, cell: [cw, ch], anchor: [+(AX - x0).toFixed(1), +(AY - y0).toFixed(1)], meio: +(meio * ESC).toFixed(2), largura: +(Math.max(todos.mx[0], -todos.mn[0]) * ESC).toFixed(2), src: folha(fr, NQ), lentes: folha(lentes, 1), vazio: folha(vazio, 1) };
+}
+window.RESULT = null; window.PRONTO = false;
+setTimeout(() => { try { window.RESULT = JSON.stringify(VARIANTES.map(gera)); document.getElementById('where').textContent = 'pronto'; } catch (e) { window.RESULT = 'ERRO ' + e.stack; } window.PRONTO = true; }, 50);
+</script></body></html>

@@ -5,6 +5,8 @@
 window.PORTOES = window.PORTOES || [];
 const PORTAO = (() => {
   const ALT = 93, CAIXA = 17, TEMPO = 1.1;   // altura da parede alta, altura da caixa do rolo, segundos para abrir ou fechar
+  const VERGA = 15;   // parede que sobra acima do portão (dono, 2026-12-01: como acima da porta, mas menor, para o portão não ficar baixo)
+  const FOLGA = 3;   // linhas a mais no alto da imagem: na ponta mais alta o arremate passa 2 px da altura da parede e era cortado (dono, 2026-12-01: faltavam 4 pixels)
   const T = 4 / 64, anim = {}, folhas = new Map();
   const chave = p => p.a + p.c + '|' + p.n;
   const aberto = p => !!(typeof J !== 'undefined' && J.f && J.f.portoes && J.f.portoes[chave(p)]);
@@ -19,12 +21,20 @@ const PORTAO = (() => {
   // colisão (a mesma espessura das paredes): passa quando está quase toda aberta
   function bate(x, y) { return PORTOES.some(p => { if (quanto(p) > .9) return false; const [a, b, c, d] = p.a === 'y' ? [p.c - T, p.n, p.c, p.n + 1] : [p.n, p.c - T, p.n + 1, p.c]; return x + RP > a && x - RP < c && y + RP > b && y - RP < d; }); }
 
+  // primeira linha pintada de cada coluna (0..63) da peça de parede
+  function topos(o, a) {
+    const c = document.createElement('canvas'); c.width = o.im.width; c.height = o.im.height; const g = c.getContext('2d'); g.drawImage(o.im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, l = [];
+    for (let i = 0; i < 64; i++) { const x = o.ax + i - (a === 'y' ? 64 : 0); let t = 0; if (x >= 0 && x < c.width) while (t < c.height - 1 && !d[(t * c.width + x) * 4 + 3]) t++; l.push(t); }
+    return l;
+  }
   // ---- desenho: uma coluna de pixels por vez, seguindo a inclinação 2:1 da parede ----
   // juntoE / juntoD: há outro portão encostado do lado esquerdo / direito do desenho. Ali não há trilho fixo: cada porta leva METADE da divisória na própria cortina, e ela sobe junto
   // (dono, 2026-11-30: "deixar meio que uma divisão e subir junto com o portão"; aberta, o vão fica livre de ponta a ponta)
-  function folha(a, f, baixa, juntoE, juntoD) {
-    const k = a + '|' + Math.round(f * 100) + '|' + baixa + juntoE + juntoD; let cv = folhas.get(k); if (cv) return cv;
-    cv = document.createElement('canvas'); cv.width = 64; cv.height = ALT + 34; const g = cv.getContext('2d'), esc = a === 'x' ? .84 : 1;
+  function folha(a, f, baixa, juntoE, juntoD, p) {
+    // verga: a própria peça de parede alta (já pintada, se a face que aparece é de fora da casa)
+    let verga = null; if (!baixa) { const o = typeof PECAS !== 'undefined' && PECAS[a + '_A']; if (o) { if (!o.im) { o.im = new Image(); o.im.src = o.src; } if (o.im.complete && o.im.naturalWidth) verga = typeof PINTURA_FORA === 'function' ? PINTURA_FORA(o, { p: { a, c: p.c, n: p.n, k: 'gate' } }) : o; } }
+    const k = a + '|' + Math.round(f * 100) + '|' + baixa + juntoE + juntoD + (verga ? (verga === PECAS[a + '_A'] ? 'd' : 'f') : '-'); let cv = folhas.get(k); if (cv) return cv;
+    cv = document.createElement('canvas'); cv.width = 64; cv.height = ALT + 34 + FOLGA; const g = cv.getContext('2d'), esc = a === 'x' ? .84 : 1; g.translate(0, FOLGA);
     const cor = (r, gg, b, ruido = 0) => 'rgb(' + Math.max(0, Math.round(r * esc + ruido)) + ',' + Math.max(0, Math.round(gg * esc + ruido)) + ',' + Math.max(0, Math.round(b * esc + ruido)) + ')';
     const grao = (i, h) => ((((i * 73856093) ^ (h * 19349663)) >>> 3) % 7) - 3;
     // ---- PROFUNDIDADE E SUJEIRA (dono, 2026-11-30) ----
@@ -48,7 +58,7 @@ const PORTAO = (() => {
       const r = ruido(i, u, 1); if (r < .035) c = mistura(c, [70, 62, 54], .45); else if (r > .97) c = mistura(c, [190, 196, 198], .25);   // pontos de sujeira e de desgaste
       const mancha = ruido(Math.floor(i / 6), Math.floor(u / 5), 5); if (mancha < .25) c = mistura(c, [88, 82, 74], .22);   // manchas maiores
       return cor(c[0], c[1], c[2], grao(i, u)); };
-    const topo = baixa ? 27 : ALT, cortina = topo - (baixa ? 3 : CAIXA), barra = Math.round(f * (cortina - 5));   // altura onde a cortina acaba (em baixo)
+    const topo = baixa ? 27 : ALT - VERGA, cortina = topo - (baixa ? 3 : CAIXA), barra = Math.round(f * (cortina - 5));   // altura onde a cortina acaba (em baixo)
     for (let i = 0; i < 64; i++) {
       const pe = ALT + (a === 'y' ? 32 - Math.ceil((i + 1) / 2) : Math.floor(i / 2)), trilho = (i < 3 && !juntoE) || (i > 60 && !juntoD);
       for (let h = 0; h < topo; h++) {
@@ -66,6 +76,12 @@ const PORTAO = (() => {
         if (c) { g.fillStyle = c; g.fillRect(i, pe - h - 1, 1, 1); }
       }
       if (!(baixa && f > .97) && (barra < 1 || trilho)) { g.fillStyle = cor(47, 38, 34); g.fillRect(i, pe - 1, 1, 1); }   // contorno junto ao chão
+      // VERGA: copia da peça de parede a faixa do alto desta coluna (com o arremate escuro de cima) e passa um fio escuro embaixo dela
+      if (!baixa) { const alto = pe - ALT - 2, h = VERGA + 2;
+        // as colunas das pontas da peça de parede são vazias ou são a quina clara (ficava fresta e risco entre os dois portões): nelas copia uma coluna do meio,
+        // deslocada 8 para o lado e 4 na altura (a inclinação). A altura vem do topo desenhado na própria peça, para o arremate emendar sem degrau.
+        if (verga) { const j = i < 5 ? i + 8 : i > 58 ? i - 8 : i, t = (verga.topos || (verga.topos = topos(verga, a)))[j], de = ALT + t - verga.ay + (a === 'y' ? j - i : i - j) / 2, hv = pe - topo - de; g.drawImage(verga.im, verga.ax + j - (a === 'y' ? 64 : 0), t, 1, hv, i, de, 1, hv); } else { g.fillStyle = cor(176, 164, 146); g.fillRect(i, alto + 2, 1, VERGA); g.fillStyle = cor(47, 38, 34); g.fillRect(i, alto + 2, 1, 3); }
+        g.fillStyle = cor(47, 38, 34); g.fillRect(i, pe - topo - 1, 1, 1); }
     }
     if (folhas.size > 200) folhas.clear(); folhas.set(k, cv); return cv;
   }
@@ -76,7 +92,7 @@ const PORTAO = (() => {
       const f = quanto(p), dentro = p.a === 'y' ? (p.c - 1) + ',' + p.n : p.n + ',' + (p.c - 1), baixa = !!(sala && sala.has(dentro));   // de dentro da oficina ela fica cortada, como as paredes da frente
       // numa parede 'y' o começo (n) fica do lado direito do desenho; numa 'x', do lado esquerdo
       const vizinho = n => PORTOES.some(q => q.a === p.a && q.c === p.c && q.n === n), juntoE = vizinho(p.a === 'y' ? p.n + 1 : p.n - 1), juntoD = vizinho(p.a === 'y' ? p.n - 1 : p.n + 1);
-      const S = [(p.a === 'y' ? p.c - p.n : p.n - p.c) * 64 + M * 64, (p.c + p.n) * 32], x = p.a === 'y' ? S[0] - 64 : S[0], y = S[1] - ALT, im = folha(p.a, f, baixa, juntoE, juntoD);
+      const S = [(p.a === 'y' ? p.c - p.n : p.n - p.c) * 64 + M * 64, (p.c + p.n) * 32], x = p.a === 'y' ? S[0] - 64 : S[0], y = S[1] - ALT - FOLGA, im = folha(p.a, f, baixa, juntoE, juntoD, p);
       const atravessa = p.a === 'y' ? hx - p.c : hy - p.c, aoLongo = p.a === 'y' ? hy : hx;
       let d = p.n + .5 + p.c; if (Math.abs(atravessa) < 1.6 && aoLongo > p.n - 1 && aoLongo < p.n + 2) d = atravessa < 0 ? Math.max(d, hx + hy + .01) : Math.max(p.c + p.n + .003, Math.min(d, hx + hy - .01));   // por fora fica sempre entre os pilares das duas pontas: por cima do pilar onde começa (c+n), por baixo do pilar onde termina (c+n+1) e da parede seguinte   // atrás do portão: desenhado por cima do personagem. Na frente dele: só pode ir para TRÁS (dono, 2026-11-30: com hx+hy-0,01 o portão passava a ser desenhado depois da parede vizinha e do pilar da quina e parecia sair da frente da parede)
       if (window.SPR_PAREDE) window.SPR_PAREDE.push({ d, im, x, y, f0: 0, w: im.width, h: im.height, dono: { p: { a: p.a, c: p.c, n: p.n, k: 'gate' } } });

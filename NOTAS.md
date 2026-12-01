@@ -284,3 +284,49 @@ Removidos protótipos antigos (conceito de clãs/Tianguá e experimentos): index
 - Nesse arquivo o BANHEIRO ainda não está montado e a geladeira está dentro do cômodo pequeno (x10, y10-11); os móveis voltaram às posições antigas (o dono usou "Restaurar padrão" sem querer).
   Colocar as peças: F2 > clicar no nome na lista (aparecem ao lado do personagem).
 - Cuidado ao orientar: "Restaurar padrão" e "Casa original" apagam o arranjo do navegador; não mandar usar sem exportação antes.
+
+## Carro no estilo do mundo (2026-12-01, aprovado: azul com pouca sujeira)
+- Pintura em carros/estilo_carro.js, usada por gera_carro.html (parado; ?cor=vermelho para o da oficina) e gera_entrar.html (entrar, sair, dirigir; as de 8 direções pedem ?dirs=S,SE,E,NE,N,NW,W,SW).
+- Gravar: salva_carro.mjs / salva_entrar.mjs; depois trocar só as linhas CARRO_B64 e CARRO_META de sprites_jogo.js (NÃO rodar faz_mundo.mjs: apagaria as edições feitas em casa em mundo.html).
+
+## Casa oficial (2026-12-01)
+- casa_layout.js = exportação do dono de 01/12 08:54, com "versao":"2026-12-01" (cópia intacta: casa_layout_oficial_2026-12-01.js). Substitui a de 30/11. Telhado de barro.
+- A exportação não trazia piso do banheiro, tapete, toalha e lixeira; o jogo monta essas quatro sozinho no banheiro.
+
+## Celular (2026-12-01)
+- Animação do Mixamo (animacao3d/mixamo/celular.js) -> node faz_celular.mjs -> mundo_mapa_celular_folha.js (trechos pegar, ligar, conversa, guardar). Aparelho na mão: constante CEL no faz_sprites.mjs.
+- Jogo: mundo_mapa_celular.js (botão CELULAR, aparelho em pixel art no meio da tela, contato Tadeu, ligar/desligar; andar ou Esc guardam). A ligação ainda não tem conversa nem efeito no jogo.
+- A tag do script foi posta à mão no mundo_mapa.html e também no faz_mundo_mapa.mjs.
+- Tela grande = arte do dono feita no Gemini (arte_casa/celular/gemini_mao_original.png) -> node faz_celular_mao.mjs (volta à grade real de 3,235 pontos por pixel e recorta mão + aparelho) -> mundo_mapa_celular_mao.js. Pendente se o dono quiser: aplicativo de Câmera / Minhas fotos (aparece na arte dele) e polegar animado.
+- Fundo da tela do celular: o chão em volta do personagem em perspectiva, desfocado (desenhaChao e desenhaParedes em mundo_mapa_celular.js; chão, paredes, portas e portões; móveis, carros e personagens não aparecem).
+
+## Abertura e 1ª missão (2026-12-01, roteiro do dono)
+- Tudo em mundo_mapa_missao1.js: acorda na cama (Ter 4h30), aviso com 10 dias de atraso, peça do carro parado com o Seu Valdir (rua do portão, lá em cima), Guilda do Cano no meio do caminho (café das 7h às 8h). Missão única.
+- Substitui por cima as funções antigas do corre no mundo_mapa.html (caixa de peças). Seu Zeca, Neide e Osmar não estão no mapa atual.
+- A dívida é pano de fundo: o jogo não gira em torno do aluguel.
+- Jogo novo: tela preta, a imagem vai clareando enquanto ele se levanta; a narração só aparece com ele já de pé (tempos em M1_ABRE).
+
+## Faróis do carro (2026-12-01)
+- mundo_mapa_farol.js (entra por cima de ambiente()): acendem sozinhos com ele dirigindo e escuro; facho em pixels que para nas paredes e portões e ilumina a face virada para o carro; lentes = os pixels creme do desenho do carro.
+- Alcance, abertura e cor no FAROL, no começo do arquivo.
+
+## Colisão do carro (2026-12-01)
+- Corrigido em carro.js e carro_mapa.js: o giro só acontece se couber (afasta da parede), a conferência cobre o carro inteiro (PEGADA) e carro salvo em cima de parede sai sozinho.
+
+## Trânsito (2026-12-01)
+- mundo_mapa_transito.js: 10 carros em volta do personagem, mão direita, freiam, param para o pedestre e o carro do jogador, contornam quem está parado, farol à noite. Quantidade e distâncias no CFG.
+- Desenhos: `node faz_transito.mjs` (carros/gera_transito.html + estilo_carro.js, modelos do pacote Quaternius) gera mundo_mapa_transito_folha.js. Cores e modelos na lista VARIANTES. A folha do carro do jogador não mudou (conferida pixel a pixel).
+- Ainda não tem: moto, semáforo, preferencial, buzina, gente andando.
+
+### Direção do trânsito (pedido do dono)
+- Dirigem como o carro do jogador: 16 direções, um passo de cada vez, andam sempre para onde o desenho aponta (nada de deslizar); dão ré para contornar ou desfazer nó.
+
+## Motorista que desce para brigar (2026-12-01)
+- mundo_mapa_motorista.js. Só irrita se o jogador SOCAR o carro ou TENTAR ENTRAR (parar na frente não). Desce, grita (Mixamo "Yelling"), arma guarda e briga. E ao lado do carro vazio (gritando, brigando ou caído) = pegar o carro.
+- O carro largado fica parado onde estava (J.f.carros) e o em uso é salvo em J.f.pele. Fugir longe = o motorista volta e segue. Apanhar = perde até R$ 10.
+- Gerar desenhos: `node faz_transito.mjs`, depois `node faz_roubo.mjs` (carros_jogo/<nome>.js, carregados só quando precisa) e `node faz_grito.mjs`.
+
+## Mapa na tela com rota (2026-12-01)
+- mundo_mapa_minimapa.js: mapa pequeno no canto de baixo à direita, clique abre o grande. Rota pelas ruas (RUAS) até o destino da missão (MINIMAPA alvo: Valdir ou Tadeu), passando pelo portão.
+- Mapa grande: roda ou + e - dão zoom, TUDO mostra a cidade inteira, EU volta ao personagem, arrastar move, clicar marca um destino (J.f.marca; vale mais que o da missão; LIMPAR, clicar na marca ou chegar lá tira).
+- Valdir mudou para o ponto marcado pelo dono no mapa (mesa em x 29,4, y -47,5; ~240 m pela rua). A Guilda continua no começo do caminho. De carro o jogador passa por ela sem ser parado (a decidir).

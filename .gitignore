@@ -47,3 +47,5 @@ mundo_base.html
 !arte_casa/caixas/*.png
 !arte_casa/banheiro/*.png
 !arte_casa/telhado/*.png
+!arte_casa/carro/*.png
+!arte_casa/celular/*.png

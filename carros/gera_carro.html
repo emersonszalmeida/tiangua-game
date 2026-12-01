@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Gera carro</title><style>body{background:#222;color:#ddd;font:14px system-ui}</style></head><body><div id="where">carregando</div>
-<script src="../animacao3d/three.min.js"></script><script src="dados_carro.js"></script>
+<script src="../animacao3d/three.min.js"></script><script src="dados_carro.js"></script><script src="estilo_carro.js"></script>
 <script>
 const T = THREE, PPM = 65 / 1.76, EL = Math.atan(.5), FW = 256, FH = 192, DIRS = ['S', 'SSE', 'SE', 'ESE', 'E', 'ENE', 'NE', 'NNE', 'N', 'NNW', 'NW', 'WNW', 'W', 'WSW', 'SW', 'SSW'], ANG = DIRS.map((_, i) => i * 22.5);
 const ESC = 1.3, ESC_Y = 1.1;   // escala geral do carro e esticada extra na altura (modelo original: 4,2 m x 1,8 m x 1,18 m, baixinho)
@@ -36,23 +36,16 @@ const cam = new T.OrthographicCamera(-FW / PPM / 2, FW / PPM / 2, FH / PPM / 2, 
 cam.position.set(0, CY + Math.sin(EL) * 12, Math.cos(EL) * 12); cam.lookAt(0, CY, 0); cam.updateMatrixWorld(true);
 const o0 = new T.Vector3(0, 0, 0).project(cam), AX = (o0.x + 1) / 2 * FW, AY = (1 - o0.y) / 2 * FH;
 function leitura() { const c = document.createElement('canvas'); c.width = FW; c.height = FH; const x = c.getContext('2d'); x.drawImage(cv, 0, 0); return x.getImageData(0, 0, FW, FH).data; }
-function quadro(ang, q) {
+const COR = new URLSearchParams(location.search).get('cor') || 'azul';
+function quadro(ang, q) {   // a pintura está em estilo_carro.js; ?cor=vermelho gera o carro vermelho
   raiz.rotation.y = ang * Math.PI / 180; for (const r of rodas) r.rotation.x = q * PASSO * Math.PI / 180; raiz.updateMatrixWorld(true);
-  luz.visible = true; for (const m of malhas) m.material = lumM(m.userData.m); rd.render(cena, cam); const L = leitura();
-  luz.visible = false; for (const m of malhas) m.material = idM(m.userData.m); rd.render(cena, cam); const I = leitura();
-  const nomes = Object.keys(MAT), out = new Uint8ClampedArray(FW * FH * 4), id = (x, y) => (x < 0 || y < 0 || x >= FW || y >= FH) ? 0 : (I[(y * FW + x) * 4 + 3] ? Math.round(I[(y * FW + x) * 4]) : 0);
-  const escuro = (c, f) => c.map(v => Math.round(v * f));
-  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const a = id(x, y); if (!a) continue; const m = MAT[nomes[a - 1]], i = (y * FW + x) * 4, v = (L[i] + L[i + 1] + L[i + 2]) / 3 / 255;
-    let col = escuro(m.cor, TONS.find(t => v < t[0])[1]); const nb = [id(x - 1, y), id(x + 1, y), id(x, y - 1), id(x, y + 1)];
-    if (nb.some(n => n === 0)) col = escuro(m.cor, .4); else if (nb.some(n => n !== a && n > a)) col = escuro(m.cor, .55);
-    out.set([col[0], col[1], col[2], 255], i); }
-  return out;
+  return ESTILO_CARRO.quadro({ T, rd, cena, cam, luz, raiz, malhas, rodas, MAT, lumM, idM, leitura, FW, FH, cor: COR }).px;
 }
 window.RESULT = null; window.PRONTO = false;
 const fr = []; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
 for (let r = 0; r < 16; r++) for (let q = 0; q < NQ; q++) { const px = quadro(ANG[r], q); fr.push(px); for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (px[(y * FW + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } }
 const cw = x1 - x0 + 1, ch = y1 - y0 + 1, sh = document.createElement('canvas'); sh.width = cw * NQ; sh.height = ch * 16; const sx = sh.getContext('2d');
 fr.forEach((px, k) => { const t = document.createElement('canvas'); t.width = FW; t.height = FH; t.getContext('2d').putImageData(new ImageData(px, FW, FH), 0, 0); sx.drawImage(t, x0, y0, cw, ch, (k % NQ) * cw, Math.floor(k / NQ) * ch, cw, ch); });
-window.RESULT = JSON.stringify({ nome: CARRO.nome, dirs: DIRS, frames: NQ, cell: [cw, ch], anchor: [AX - x0, AY - y0], ms: 80, sheet: sh.toDataURL('image/png') }); window.PRONTO = true;
+window.RESULT = JSON.stringify({ nome: CARRO.nome + (COR === 'azul' ? '' : '_' + COR), dirs: DIRS, frames: NQ, cell: [cw, ch], anchor: [AX - x0, AY - y0], ms: 80, sheet: sh.toDataURL('image/png') }); window.PRONTO = true;
 document.getElementById('where').textContent = 'pronto ' + cw + 'x' + ch;
 </script></body></html>

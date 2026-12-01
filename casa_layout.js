@@ -1,5 +1,5 @@
 // GERADO pelo editor da casa (F2 em mundo_mapa.html). Posições dos móveis e personagens e a planta da casa; guarde este arquivo na pasta do jogo.
-const CASA_LAYOUT = {
+const CASA_LAYOUT = {"versao":"2026-12-01",
  "itens": {
   "0|Descansar no colchão": {
    "x": 10.07,
@@ -28,12 +28,12 @@ const CASA_LAYOUT = {
    "v": 2
   },
   "6|Olhar as caixas": {
-   "x": 13.75,
+   "x": 14,
    "y": 10.07,
    "vira": 1
   },
   "7|": {
-   "x": 14.25,
+   "x": 14.5,
    "y": 10.07,
    "vira": 1
   },
@@ -46,17 +46,10 @@ const CASA_LAYOUT = {
    "x": 13,
    "y": 10.07
   },
-  "11|": {
-   "x": 10,
-   "y": 10,
-   "vira": 1,
-   "w": 1,
-   "d": 1
-  },
   "14|": {
    "x": 10.07,
    "y": 10.07,
-   "vira": 0
+   "vira": 1
   },
   "15|": {
    "x": 10.07,
@@ -66,7 +59,7 @@ const CASA_LAYOUT = {
   "16|": {
    "x": 10,
    "y": 11,
-   "vira": 0
+   "vira": 2
   },
   "17|": {
    "x": 10,
@@ -75,13 +68,8 @@ const CASA_LAYOUT = {
   },
   "18|": {
    "x": 10.07,
-   "y": 10.75,
+   "y": 10.8,
    "vira": 0
-  },
-  "19|": {
-   "x": 10.76,
-   "y": 10.12,
-   "vira": 1
   },
   "L0|Luz 1 (quarto)": {
    "x": 11.25,
@@ -89,21 +77,13 @@ const CASA_LAYOUT = {
   }
  },
  "removidos": [
-  "3|Olhar o balde",
-  "12|",
-  "13|"
+  "3|Olhar o balde"
  ],
  "extras": [
   {
    "src": "7|",
    "x": 11.07,
    "y": 11.25,
-   "vira": 1
-  },
-  {
-   "src": "11|",
-   "x": 10,
-   "y": 10,
    "vira": 1
   },
   {
@@ -302,40 +282,34 @@ const CASA_LAYOUT = {
    }
   ],
   "pisos": [
-   "9,10",
    "10,10",
    "11,10",
    "12,10",
    "13,10",
    "14,10",
    "15,10",
-   "9,11",
    "10,11",
    "11,11",
    "12,11",
    "13,11",
    "14,11",
    "15,11",
-   "9,12",
    "10,12",
    "11,12",
    "12,12",
    "13,12",
    "14,12",
    "15,12",
-   "9,13",
    "10,13",
    "11,13",
    "12,13",
    "13,13",
    "14,13",
    "15,13",
-   "9,14",
    "10,14",
    "11,14",
    "12,14",
    "13,14",
-   "9,15",
    "11,15",
    "12,15",
    "13,15",
@@ -381,7 +355,7 @@ const CASA_LAYOUT = {
    "14,13"
   ],
   "dentroManual": false,
-  "telhado": "zinco",
+  "telhado": "ceramica",
   "portoes": [
    {
     "a": "y",

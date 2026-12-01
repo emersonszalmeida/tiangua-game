@@ -4,7 +4,12 @@
 // Usa CARRO_B64 / CARRO_META (sprites_jogo.js). Globais do jogo: P, hx, hy, M, ctx, aviso().
 const CARROT = (function () {
   const PPM = 65 / 1.76, AX = .58, AZ = .35, ENTRA_FIM = [-1.86, -.146], SAI_FIM = [1.48, -.10];   // metros no quadro do carro: banco; deslocamento do quadril ao longo do clipe de entrar (fim) e de sair (fim)
-  const IM = {}, META = CARRO_META; for (const k in CARRO_B64) { IM[k] = new Image(); IM[k].src = CARRO_B64[k]; }
+  const IM = {}, META = { ...CARRO_META }; for (const k in CARRO_B64) { IM[k] = new Image(); IM[k].src = CARRO_B64[k]; }
+  // outro carro no lugar deste (um do trânsito que o jogador pegou): troca as folhas de parado, entrar, sair e dirigir; null = o carro azul
+  const AZUL = { ...IM }, VESTIDAS = {}; let pele = null, medida = null;
+  function vestir(nome, med) { const p = nome && window.PELES && window.PELES[nome]; if (nome && !p) return false;
+    if (p && !VESTIDAS[nome]) { VESTIDAS[nome] = {}; for (const k in p.B64) { VESTIDAS[nome][k] = new Image(); VESTIDAS[nome][k].src = p.B64[k]; } }
+    Object.assign(IM, AZUL, p ? VESTIDAS[nome] : null); Object.assign(META, CARRO_META, p ? p.META : null); pele = nome || null; medida = p ? med : null; return true; }
   const VET = { N: [0, -1], NE: [1, -1], E: [1, 0], SE: [1, 1], S: [0, 1], SW: [-1, 1], W: [-1, 0], NW: [-1, -1] };
   const ANG = Array.from({ length: 16 }, (_, i) => i * 22.5), TURNO_MS = 45, PERDA_PASSO = .88;   // 16 direções; tempo entre passos de giro; velocidade que sobra a cada passo
   const LONGE_MAX = 7, VEL = 1.2;   // casas; casas por segundo (mesma velocidade de andar do jogo)
@@ -32,16 +37,27 @@ const CARROT = (function () {
   // metros no mundo (x = direita da tela, z = para baixo) -> casas
   function emCasasMundo(xw, zw) { const sx = xw * PPM, sy = zw * PPM * .5; return [(sx / 64 + sy / 32) / 2, (sy / 32 - sx / 64) / 2]; }
   function pontoLivre(x, y) { try { return x > .3 && y > .3 && x < M - .3 && y < M - .3 && !objetos.some(o => bateArv(o, x, y)) && !bateParede(x, y) && !(typeof carroBloqueado === 'function' && carroBloqueado(x, y)); } catch (e) { return true; } }
-  function carroLivre(x, y, a) {   // centro, frente e traseira (e os cantos da frente/traseira) do carro
-    for (const [l, lado] of [[0, 0], [2.3, 0], [-2.3, 0], [2.0, .9], [2.0, -.9], [-2.0, .9], [-2.0, -.9]]) { const [ox, oy] = emCasasMundo(Math.sin(a) * l + Math.cos(a) * lado, Math.cos(a) * l - Math.sin(a) * lado); if (!pontoLivre(x + ox, y + oy)) return false; }
+  // pontos conferidos contra parede, móvel e árvore: o carro inteiro, sem vão por onde um canto de parede passe (dono, 2026-12-01: "o carro ficou dentro da parede")
+  const PEGADA = (() => { const p = [[2.45, 0], [-2.45, 0]]; for (let l = -2; l <= 2.01; l += .5) for (const lado of [-.8, 0, .8]) p.push([l, lado]); for (const l of [-2.45, 2.45]) p.push([l, -.7], [l, .7]); return p; })();   // [ao comprido, de lado] em metros; cada ponto ainda tem a folga RP em volta
+  function carroLivre(x, y, a) {
+    for (const [l, lado] of PEGADA) { const [ox, oy] = emCasasMundo(Math.sin(a) * l + Math.cos(a) * lado, Math.cos(a) * l - Math.sin(a) * lado); if (!pontoLivre(x + ox, y + oy)) return false; }
     return true;
   }
+  // o caminho de um centro ao outro atravessa alguma parede? (para o empurrão não pular para o outro lado dela)
+  function pulaParede(x0, y0, x1, y1) { if (typeof paredes === 'undefined') return false; const lista = typeof paredesLuz === 'function' ? paredesLuz() : paredes, lado = (ax, ay, bx, by, px, py) => Math.sign((bx - ax) * (py - ay) - (by - ay) * (px - ax));
+    return lista.some(p => { const [ax, ay, bx, by] = p.a === 'x' ? [p.n, p.c, p.n + 1, p.c] : [p.c, p.n, p.c, p.n + 1]; return lado(ax, ay, bx, by, x0, y0) * lado(ax, ay, bx, by, x1, y1) < 0 && lado(x0, y0, x1, y1, ax, ay) * lado(x0, y0, x1, y1, bx, by) <= 0; }); }
+  // lugar para o carro virado no ângulo 'a': o próprio ponto ou o livre mais perto (até 'max' casas); null = não cabe
+  function cabe(x, y, a, max) { for (let r = 0; r <= max + .001; r += .1) for (let i = 0; i < (r ? 24 : 1); i++) { const g = i / 24 * Math.PI * 2, nx = x + Math.cos(g) * r, ny = y + Math.sin(g) * r; if (carroLivre(nx, ny, a) && !(r && pulaParede(x, y, nx, ny))) return [nx, ny]; } return null; }
+  // vira para a direção 'd' só se couber (encostado numa parede, o carro é afastado o necessário)
+  function vira(d, max = .8) { const p = cabe(c.x, c.y, ANG[d] * Math.PI / 180, max); if (!p) return false; [c.x, c.y] = p; c.dir = d; c.rumo = ANG[d]; return true; }
+  // carro que já está por cima de uma parede (jogo salvo assim): sai para o lugar livre mais perto
+  function desencaixa() { const a = ANG[c.dir] * Math.PI / 180; if (carroLivre(c.x, c.y, a)) return; const p = cabe(c.x, c.y, a, 3); if (p) { [c.x, c.y] = p; c.sx = undefined; c.sy = undefined; } }
   const NOMES_DIR = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];   // direções das teclas = linhas pares (0,2,4...) das folhas de 16   // na ordem das linhas das folhas
   function dirige(dt) {
     const sem = c.am.est === 'indo' || c.am.est === 'entrando' || c.am.est === 'saindo', dxx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dyy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), dx = sem ? 0 : dxx, dy = sem ? 0 : dyy, agora = performance.now();
     let acel = false, freia = !!keys.Space || sem;
     const passos = alvo => ((alvo - c.dir + 24) % 16) - 8;   // -8..7: passos de giro até o alvo (sinal = lado)
-    const gira = f => { if (f !== 0 && agora - c.tGiro >= TURNO_MS) { c.tGiro = agora; c.lado = f > 0 ? 1 : -1; c.dir = (c.dir + c.lado + 16) % 16; c.rumo = ANG[c.dir]; c.v *= PERDA_PASSO; } c.alvo = c.dir; };
+    const gira = f => { if (f !== 0 && agora - c.tGiro >= TURNO_MS) { c.tGiro = agora; const lado = f > 0 ? 1 : -1; if (vira((c.dir + lado + 16) % 16)) { c.lado = lado; c.v *= PERDA_PASSO; } } c.alvo = c.dir; };
     if (dx || dy) {
       const nome = dy < 0 ? (dx < 0 ? 'NW' : dx > 0 ? 'NE' : 'N') : dy > 0 ? (dx < 0 ? 'SW' : dx > 0 ? 'SE' : 'S') : dx < 0 ? 'W' : 'E', atual = NOMES_DIR[(c.teclaAlvo || 0) / 2] || 'S';
       if (nome.length === 2) c.diagEm = agora;
@@ -64,7 +80,7 @@ const CARROT = (function () {
     else if (carroLivre(c.x + ox, c.y, a)) { c.x += ox; c.dist += m * .5; c.v *= .8; }
     else if (carroLivre(c.x, c.y + oy, a)) { c.y += oy; c.dist += m * .5; c.v *= .8; }
     else c.v = 0;
-    if ((!acel) && Math.abs(c.v) < .05 && c.dir % 2) { c.dir = (c.dir + (c.lado || 1) + 16) % 16; c.alvo = c.dir; c.rumo = ANG[c.dir]; }   // parou: trava numa das 8 direções principais
+    if ((!acel) && Math.abs(c.v) < .05 && c.dir % 2) { const l = c.lado || 1; if (vira((c.dir + l + 16) % 16) || vira((c.dir - l + 16) % 16) || vira((c.dir + l + 16) % 16, 2.5)) c.alvo = c.dir; }   // parou: trava numa das 8 direções principais
     const [sx, sy] = emCasas(META.sair.raiz[0][0], META.sair.raiz[0][1]);    // o jogador (e a câmera) fica no banco do motorista; tudo em pixels inteiros para a câmera e o carro não tremerem um contra o outro
     const ex = (c.x - c.y) * 64 + M * 64, ey = (c.x + c.y) * 32;   // histerese: um ruído de 0,001 perto de x,5 não vira pulo de 1 pixel
     if (c.sx === undefined || Math.abs(ex - c.sx) > .75) c.sx = Math.round(ex);
@@ -127,7 +143,7 @@ const CARROT = (function () {
   addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyF' && c.amigoOn && c.on && c.estado === 'dentro' && !c.pass) { if (Math.abs(c.v) > 1.2 || c.dir % 2) aviso('Pare o carro primeiro'); else chamaAmigo(performance.now()); } });
   // a pé: não atravessa o carro estacionado
   function bate(x, y) { if (!c.on || c.estado === 'dentro') return false; const [mx, mz] = emMetros(x - c.x, y - c.y); return Math.abs(mx) < 1.0 && Math.abs(mz) < 2.35; }
-  function poeEm(x, y, dir) { c.x = x; c.y = y; c.dir = ((dir | 0) % 16 + 16) % 16; c.v = 0; c.re = false; c.on = true; c.estado = 'parado'; api.escondido = false; }
+  function poeEm(x, y, dir) { c.x = x; c.y = y; c.dir = ((dir | 0) % 16 + 16) % 16; c.v = 0; c.re = false; c.on = true; c.estado = 'parado'; api.escondido = false; desencaixa(); }
   function reinicia() { c.on = false; c.estado = 'parado'; c.v = 0; c.re = false; c.disp = false; c.pass = false; api.escondido = false; c.am.est = 'fora'; c.am.existe = false; }
   function itens(now) {
     if (!c.on) return [];
@@ -158,7 +174,7 @@ const CARROT = (function () {
       else ctx.drawImage(im, q * cw, lin, cw, ch, sx - Math.round(meta.anchor[0]), sy - Math.round(meta.anchor[1]), cw, ch); ctx.restore();
     } }];
   }
-  const api = { itens, escondido: false, estado: () => c.estado, car: c, interage, ocupado, rotulo, bate, poeEm, reinicia, set disponivel(v) { c.disp = !!v; }, get disponivel() { return c.disp; }, set amigoOn(v) { c.amigoOn = !!v; } };
+  const api = { vestir, pele: () => pele, imagens: () => ({ IM, META }), itens, escondido: false, estado: () => c.estado, car: c, interage, ocupado, rotulo, bate, poeEm, reinicia, set disponivel(v) { c.disp = !!v; }, get disponivel() { return c.disp; }, set amigoOn(v) { c.amigoOn = !!v; } };
   // enquanto entra, está dentro ou sai o personagem não aparece nem anda (ele está no desenho do carro)
   const desenha0 = PERS.draw, preso0 = PERS.preso, step0 = PERS.step;
   PERS.step = function (Pp, dx, dy, run, ts) { if (Pp === P && c.estado === 'indo' && !c.interno) { Pp.ts = ts; return; } return step0(Pp, dx, dy, run, ts); };

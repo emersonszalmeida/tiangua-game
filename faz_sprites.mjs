@@ -6,6 +6,10 @@ const DEITAR = process.argv[2] === 'deitar';   // variante só com a animação 
 const CARRO = process.argv[2] === 'carro';   // variante para o carro: quadro maior (320x224), câmera com proporção do quadro, clipes de entrar/sair e deslocamento do personagem junto do carro
 let bruto = ['animacao3d/boneco_orig.js', 'animacao3d/mixamo.js', 'animacao3d/mixamo/jab_cross.js', 'animacao3d/mixamo/dying.js', 'animacao3d/mixamo/luta.js', 'animacao3d/mixamo/andar.js', 'animacao3d/mixamo/correr.js', 'animacao3d/mixamo/idle.js', 'animacao3d/mixamo/dano.js'].map(L).join('\n');
 if (DEITAR) bruto = bruto + '\n' + L('animacao3d/mixamo/deitar.js');
+const CELULAR = process.argv[2] === 'celular';   // variante só com a animação do celular (usada por faz_celular.mjs)
+if (CELULAR) bruto = bruto + '\n' + L('animacao3d/mixamo/celular.js');
+const GRITO = process.argv[2] === 'grito';   // variante só com o motorista gritando (usada por faz_grito.mjs)
+if (GRITO) bruto = bruto + '\n' + L('animacao3d/mixamo/grito.js');
 if (CARRO) {
   bruto = bruto + '\n' + L('animacao3d/mixamo/entrar.js') + '\n' + L('animacao3d/mixamo/sair.js');
   const a1 = 'const FW = Math.ceil(ALTURA_PX * 1.3 / 8) * 8, FH = FW;', a2 = 'new T.OrthographicCamera(-viewH / 2, viewH / 2, viewH / 2, -viewH / 2, .1, 20)';
@@ -17,9 +21,26 @@ function resetaOssos(){ for (const s of [-1,1]) for (const n of ['ombro','cotove
 function pousa(){ quadril.position.y = H0; raiz.updateMatrixWorld(true); quadril.position.y = H0 - new THREE.Box3().setFromObject(raiz).min.y; raiz.updateMatrixWorld(true); }
 { const d = 6, EL = Math.atan(.5); cam.position.set(0, .88 + Math.sin(EL) * d, Math.cos(EL) * d); cam.lookAt(0, .88, 0); cam.updateMatrixWorld(true); }
 const o = new THREE.Vector3(0,0,0).project(cam);
-const CL = { deitar: typeof MIXAMO_DEITAR !== 'undefined' ? [MIXAMO_DEITAR, 'uma'] : undefined, entrar: typeof MIXAMO_ENTRAR !== 'undefined' ? [MIXAMO_ENTRAR, 'uma'] : undefined, sair: typeof MIXAMO_SAIR !== 'undefined' ? [MIXAMO_SAIR, 'uma'] : undefined, andar: [MIXAMO_ANDAR, 'loop'], correr: [MIXAMO_CORRER, 'loop'], luta: [MIXAMO_LUTA, 'loop'], jab: [MIXAMO_JAB_CROSS, 'loop'], morrer: [MIXAMO_DYING, 'uma'], respira: [MIXAMO_IDLE, 'loop'], dano: [MIXAMO_DANO, 'uma'] };
+const CL = { grito: typeof MIXAMO_GRITO !== 'undefined' ? [MIXAMO_GRITO, 'uma'] : undefined, celular: typeof MIXAMO_CELULAR !== 'undefined' ? [MIXAMO_CELULAR, 'uma'] : undefined, deitar: typeof MIXAMO_DEITAR !== 'undefined' ? [MIXAMO_DEITAR, 'uma'] : undefined, entrar: typeof MIXAMO_ENTRAR !== 'undefined' ? [MIXAMO_ENTRAR, 'uma'] : undefined, sair: typeof MIXAMO_SAIR !== 'undefined' ? [MIXAMO_SAIR, 'uma'] : undefined, andar: [MIXAMO_ANDAR, 'loop'], correr: [MIXAMO_CORRER, 'loop'], luta: [MIXAMO_LUTA, 'loop'], jab: [MIXAMO_JAB_CROSS, 'loop'], morrer: [MIXAMO_DYING, 'uma'], respira: [MIXAMO_IDLE, 'loop'], dano: [MIXAMO_DANO, 'uma'] };
 const cabecaPartes = partes.filter(q => q.nome === 'Crânio' || q.nome === 'Orelha'), vv = new THREE.Vector3();
 const splats = [], malhas = partes.map(p => p.mesh), branco = new THREE.MeshBasicMaterial({ color: 0xffffff }), ponto3d = new THREE.BoxGeometry(.034, .034, .034), rc = new THREE.Raycaster();
+// CELULAR (só na variante do telefone): aparelho preso na mão direita, com a tela virada para o rosto. CEL: ate = segundos em que sai do bolso e volta
+const CEL = { sai: 1.15, volta: 35.5, mistura: .5, y: -.37, z: .015 };
+let fone = null, telaF = null;
+if (typeof MIXAMO_CELULAR !== 'undefined') { PAL.fone = ['#101216', '#191c22', '#242830', '#333945']; CONTORNO.fone = '#07080b'; LINHA.fone = '#101216'; PAL.telaf = ['#5f9fc4', '#79bfe2', '#9fd8f2', '#c4ecfc']; CONTORNO.telaf = '#4d86a8'; LINHA.telaf = '#4d86a8';
+  fone = pc('Celular', 0, lados[-1].cotovelo, caixa(.105, .19, .032), 'fone', 0, CEL.y, CEL.z); telaF = pc('TelaCelular', 0, lados[-1].cotovelo, caixa(.075, .15, .012), 'telaf', 0, CEL.y, CEL.z + .022);
+  for (const p of partes.slice(-2)) { lumM.set(p, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })); idM.set(p, new THREE.MeshBasicMaterial({ color: new THREE.Color(p.id / 255, 0, 0), side: THREE.DoubleSide })); } fone.visible = telaF.visible = false; }
+const ossosC = () => [quadril, tronco, pescoco, ...[-1, 1].flatMap(s => ['ombro', 'cotovelo', 'quad', 'joelho', 'tornozelo'].map(n => lados[s][n]))];
+// u = segundos do clipe. No começo e no fim mistura com a pose de parado do jogo, para não dar pulo
+function poseCelular(ang, u) {
+  const [c] = CL.celular, dur = (c.frames.length - 1) / c.fps, k = suaveD(Math.min(u, dur - u) / CEL.mistura);
+  resetaOssos(); raiz.position.set(0, 0, 0); quadril.position.y = H0; pose(0, 'respira', 0); raiz.rotation.y = 0; const A = ossosC().map(o => o.quaternion.clone()), xa = [-1, 1].map(s => lados[s].ombro.position.x);
+  resetaOssos(); quadril.position.y = H0; poseMixamo(c, Math.min(c.frames.length - 1.001, u * c.fps)); for (const s of [-1, 1]) lados[s].ombro.position.x = s * .265; ajustaBracos();
+  if (k < 1) { ossosC().forEach((o, i) => o.quaternion.slerpQuaternions(A[i], o.quaternion.clone(), k)); [-1, 1].forEach((s, i) => lados[s].ombro.position.x = xa[i] + (lados[s].ombro.position.x - xa[i]) * k); }
+  pousa(); raiz.rotation.y = ang * Math.PI / 180; raiz.updateMatrixWorld(true);
+  fone.visible = telaF.visible = u >= CEL.sai && u <= CEL.volta;
+  if (fone.visible) { const q = lados[-1].cotovelo.getWorldQuaternion(new THREE.Quaternion()), frente = new THREE.Vector3(0, 0, 1).applyQuaternion(q), rosto = cabeca.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .28, 0)).sub(fone.getWorldPosition(new THREE.Vector3())); telaF.position.z = CEL.z + (frente.dot(rosto) >= 0 ? .022 : -.022); raiz.updateMatrixWorld(true); }
+}
 // "respira": usa só o MOVIMENTO do Idle do Mixamo (rotação de cada osso em relação ao 1º quadro) em cima da pose reta de sempre, sem herdar a postura torta do clipe
 const OSSOS_R = [['quadril', null, 'quadril'], ['tronco', 'quadril', 'peito'], ['pescoco', 'tronco', 'cabeca']];
 for (const s of [-1, 1]) { const e = s > 0 ? 'E' : 'D'; OSSOS_R.push([lados[s].ombro, 'tronco', 'ombro' + e], [lados[s].cotovelo, lados[s].ombro, 'cot' + e], [lados[s].quad, 'quadril', 'coxa' + e], [lados[s].joelho, lados[s].quad, 'joe' + e]); }
@@ -74,7 +95,7 @@ function poseDeitar(ang, u) {
     raiz.rotation.y = (ang + ld * (1 - v)) * Math.PI / 180; raiz.position.set(desl[0] + dentro[0] * (1 - v) - C[0], DEIT.alto * v, desl[1] + dentro[1] * (1 - v) - C[1]); }
   raiz.updateMatrixWorld(true);
 }
-function pose(ang, p, t){ if (p === 'deitar') return poseDeitar(ang, t); resetaOssos(); raiz.position.set(0, 0, 0); quadril.position.y = H0;
+function pose(ang, p, t){ if (p === 'deitar') return poseDeitar(ang, t); if (p === 'celular') return poseCelular(ang, t); if (fone) fone.visible = telaF.visible = false; resetaOssos(); raiz.position.set(0, 0, 0); quadril.position.y = H0;
   if (p === 'parado') { quadril.position.y = H0 + .004 * Math.sin(t * 2); }
   else if (p === 'respira') poseRespira(CL[p][0], t * CL[p][0].fps);
   else { const [c, m] = CL[p], n = c.frames.length; let f = t * c.fps; f = m === 'loop' ? f % n : Math.min(n - 1, f); poseMixamo(c, f); }
@@ -110,5 +131,5 @@ function aplicaEdicao(ang, ed){
   return n; }
 window.E = { malhas(ang, p, t) { pose(ang, p, t); raiz.updateMatrixWorld(true); return partes.map(q => q.mesh); }, centro(ang) { const C = centroDeitar(ang); return [C[0] * PPM, C[1] * Math.sin(Math.atan(.5)) * PPM]; }, DEIT, raiz: raizCarro, CFG, base: bodyBase, FW, FH, mpp: 1 / PPM, PIX: (o.x+1)/2*FW, PIY: (1-o.y)/2*FH, quadro, aplicaEdicao, n: () => splats.length, dur(p){ if (p === 'parado') return 1; const [c] = CL[p]; return c.frames.length / c.fps; }, nFrames(p){ return p === 'parado' ? 1 : CL[p][0].frames.length; }, fps: 30, tipo(p){ return p === 'parado' ? 'loop' : CL[p][1]; } };
 `;
-fs.writeFileSync(DEITAR ? 'animacao3d/sprites_motor_deitar.js' : CARRO ? 'animacao3d/sprites_motor_carro.js' : 'animacao3d/sprites_motor.js', '// GERADO por faz_sprites.mjs\n(function(){\nconst MODELO_BONECO = {};\n' + bruto + '\n' + drv + '\n})();\n');
+fs.writeFileSync(GRITO ? 'animacao3d/sprites_motor_grito.js' : CELULAR ? 'animacao3d/sprites_motor_celular.js' : DEITAR ? 'animacao3d/sprites_motor_deitar.js' : CARRO ? 'animacao3d/sprites_motor_carro.js' : 'animacao3d/sprites_motor.js', '// GERADO por faz_sprites.mjs\n(function(){\nconst MODELO_BONECO = {};\n' + bruto + '\n' + drv + '\n})();\n');
 console.log('ok');

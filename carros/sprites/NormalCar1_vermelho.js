@@ -1,0 +1,1 @@
+window.CARRO_SPR = {"nome":"NormalCar1_vermelho","dirs":["S","SSE","SE","ESE","E","ENE","NE","NNE","N","NNW","NW","WNW","W","WSW","SW","SSW"],"frames":4,"cell":[204,118],"anchor":[102,80.86477007769749],"ms":80,"arquivo":"NormalCar1_vermelho.png"};
