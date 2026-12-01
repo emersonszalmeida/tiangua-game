@@ -297,9 +297,22 @@ function ordemMoveis(cena, jog, px, py) {
   // móvel que ficou antes dele, mas o personagem está atrás: passa para logo depois
   const volta = r.filter((it, i) => i < j && it.movel && perto(it.movel) && !frente(it.movel)); if (volta.length) { r = r.filter(it => !volta.includes(it)); r.splice(r.indexOf(jog) + 1, 0, ...volta); }
   // móvel que ficou depois dele, mas ele está na frente: o personagem avança até depois do último desses
-  const k = r.indexOf(jog); let ult = -1; r.forEach((it, i) => { if (i > k && it.movel && perto(it.movel) && frente(it.movel)) ult = i; }); if (ult < 0) return r;
-  const meio = r.slice(k + 1, ult + 1); return [...r.slice(0, k), ...meio.filter(it => !naFrente(it)), jog, ...meio.filter(naFrente), ...r.slice(ult + 1)];
+  const k = r.indexOf(jog); let ult = -1; r.forEach((it, i) => { if (i > k && it.movel && perto(it.movel) && frente(it.movel)) ult = i; }); if (ult < 0) return moveisNaFrenteDasParedes(r);
+  const meio = r.slice(k + 1, ult + 1); return moveisNaFrenteDasParedes([...r.slice(0, k), ...meio.filter(it => !naFrente(it)), jog, ...meio.filter(naFrente), ...r.slice(ult + 1)]);
 }
+// MÓVEL NA FRENTE DA PAREDE vem sempre depois dela (dono, 2026-11-30: geladeira encostada por fora na parede do banheiro era coberta por ela quando o personagem
+// estava no banheiro: a parede passa para depois do personagem, e com isso passava também por cima da geladeira). 'Frente' = o lado + da parede (o que a câmera vê),
+// na mesma faixa dela (o móvel cruza o trecho n..n+1 da parede) e encostado (até 1,2 bloco).
+function moveisNaFrenteDasParedes(r) {
+  const naFrente = (m, p) => { const fr = p.a === 'y' ? m.x - p.c : m.y - p.c, a0 = p.a === 'y' ? m.y : m.x, a1 = a0 + (p.a === 'y' ? m.d : m.w); return fr >= -.02 && fr < 1.2 && a1 > p.n - .05 && a0 < p.n + 1.05; };
+  // pilar no vértice (vx, vy): o móvel está na frente se fica do lado de cá dele (x ou y maior) e encostado (até 1,2 bloco, cruzando a linha do vértice)
+  const naFrenteV = (m, [vx, vy]) => m.x + m.w > vx - .05 && m.y + m.d > vy - .05 && m.x < vx + 1.2 && m.y < vy + 1.2 && (m.x >= vx - .05 || m.y >= vy - .05);
+  for (let guarda = 0; guarda < 3; guarda++) { let mudou = false;
+    for (let i = 0; i < r.length; i++) { const it = r[i]; if (!it.movel || it.movel.chao) continue; let ult = -1;
+      for (let j = i + 1; j < r.length; j++) if ((r[j].parede && naFrente(it.movel, r[j].parede)) || (r[j].vert && naFrenteV(it.movel, r[j].vert))) ult = j;
+      if (ult > i) { r.splice(i, 1); r.splice(ult, 0, it); mudou = true; i--; } }
+    if (!mudou) break; }
+  return r; }
 // ALCANCE das interações (dono, 2026-11-30: "estão funcionando de muito longe"): é preciso estar ENCOSTADO na peça (distância até a área dela no chão, sem parede no meio).
 // Vale para o clique, para o E e para a dica. Devolve a distância em blocos, ou null se está longe.
 const ALCANCE = { movel: .45, naParede: .65, portao: .75, solto: .6 };

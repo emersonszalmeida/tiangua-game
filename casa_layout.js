@@ -1,6 +1,5 @@
 // GERADO pelo editor da casa (F2 em mundo_mapa.html). Posições dos móveis e personagens e a planta da casa; guarde este arquivo na pasta do jogo.
 const CASA_LAYOUT = {
- "versao": "2026-11-30",
  "itens": {
   "0|Descansar no colchão": {
    "x": 10.07,
@@ -18,8 +17,8 @@ const CASA_LAYOUT = {
    "rot": 1
   },
   "4|Olhar a geladeira": {
-   "x": 10.07,
-   "y": 11.25,
+   "x": 11.07,
+   "y": 10.07,
    "vira": 0
   },
   "5|Olhar o carro": {
@@ -34,12 +33,12 @@ const CASA_LAYOUT = {
    "vira": 1
   },
   "7|": {
-   "x": 14.5,
+   "x": 14.25,
    "y": 10.07,
    "vira": 1
   },
   "8|Ouvir o rádio": {
-   "x": 11.07,
+   "x": 12,
    "y": 10.07,
    "vira": 1
   },
@@ -47,20 +46,71 @@ const CASA_LAYOUT = {
    "x": 13,
    "y": 10.07
   },
+  "11|": {
+   "x": 10,
+   "y": 10,
+   "vira": 1,
+   "w": 1,
+   "d": 1
+  },
+  "14|": {
+   "x": 10.07,
+   "y": 10.07,
+   "vira": 0
+  },
+  "15|": {
+   "x": 10.07,
+   "y": 11.07,
+   "vira": 0
+  },
+  "16|": {
+   "x": 10,
+   "y": 11,
+   "vira": 0
+  },
+  "17|": {
+   "x": 10,
+   "y": 11.5,
+   "vira": 2
+  },
+  "18|": {
+   "x": 10.07,
+   "y": 10.75,
+   "vira": 0
+  },
+  "19|": {
+   "x": 10.76,
+   "y": 10.12,
+   "vira": 1
+  },
   "L0|Luz 1 (quarto)": {
    "x": 11.25,
    "y": 15.25
   }
  },
  "removidos": [
-  "3|Olhar o balde"
+  "3|Olhar o balde",
+  "12|",
+  "13|"
  ],
  "extras": [
   {
    "src": "7|",
-   "x": 12.5,
-   "y": 10.5,
+   "x": 11.07,
+   "y": 11.25,
    "vira": 1
+  },
+  {
+   "src": "11|",
+   "x": 10,
+   "y": 10,
+   "vira": 1
+  },
+  {
+   "src": "6|Olhar as caixas",
+   "x": 11.07,
+   "y": 10.75,
+   "vira": 0
   }
  ],
  "casa": {
@@ -247,7 +297,8 @@ const CASA_LAYOUT = {
     "a": "y",
     "c": 10,
     "n": 12,
-    "k": "high"
+    "k": "high",
+    "r": "b"
    }
   ],
   "pisos": [
