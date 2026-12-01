@@ -49,7 +49,7 @@ const TELHADO = (() => {
       // no zinco o oitão desce um pouco abaixo do alto da parede, para cobrir o arremate escuro dela (sem emenda, dono 2026-11-30)
       for (let z = Math.ceil(zmax); z >= PAREDE - (estilo === 'zinco' ? 8 : 0); z -= 1) { const s = (wy + z) / 32, u = wx / 64, x = (s + u) / 2, y = (s - u) / 2, topo = alt(x, y); if (!topo || z > topo) continue;
         if (estilo === 'zinco' && topo - z > 3.2) {   // abaixo da chapa só existe o oitão, na linha da parede; no vão do beiral o olhar passa
-          if (!naCasa(x, y)) continue; const ladoY = faceY(x, y), eixo = ladoY ? 'x' : 'y'; cor = corParede(eixo, (ladoY ? x : y) * 64, z) || (ladoY ? [178, 163, 144] : [160, 146, 128]); oitao = true; break; }
+          if (!naCasa(x, y)) continue; const ladoY = faceY(x, y), eixo = ladoY ? 'x' : 'y'; cor = corParede(eixo, (ladoY ? x : y) * 64, z) || (ladoY ? [178, 163, 144] : [160, 146, 128]); if (typeof PINTURA !== 'undefined' && cor[0] + cor[1] + cor[2] >= 150) { const lum = (cor[0] + cor[1] + cor[2]) / 3 / PINTURA.ref; cor = PINTURA.topo.map(v => Math.min(255, v * lum)); }   /* oitão é parede de fora: leva a pintura de cima (creme) */ oitao = true; break; }
         // face lateral: o raio entrou por um lado (o ponto logo à frente já está fora do telhado)
         const lateral = topo - z > 2.2;
         if (lateral && estilo === 'zinco') { cor = [112, 120, 132]; break; }   // borda da chapa
