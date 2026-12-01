@@ -33,7 +33,7 @@ const PORTAO = (() => {
     // caixa do rolo: sombra em cima (junto da parede), corpo que clareia para baixo, beirada clara embaixo; poeira e encardido
     const caixa = (i, h) => { const u = topo - 1 - h;   // 0 = topo; 0..2 é o contorno escuro (tratado antes)
       if ((i === 0 && !juntoE) || (i === 63 && !juntoD)) return cor(46, 52, 58);
-      if (h === topo - CAIXA) return cor(150, 162, 170, grao(i, h));                               // beirada de baixo pegando luz
+      if (h === topo - CAIXA) return cor(28, 31, 35);                                              // linha escura de baixo, separando da cortina (dono: a escura de antes estava boa)
       if (u === 3) return cor(28, 31, 35);                                                         // junto da parede, em cima: sombra
       const t = (u - 4) / (CAIXA - 5), base = mistura([62, 70, 78], [118, 130, 139], Math.min(1, t * 1.15));   // escura em cima (sombra da parede) e clara embaixo (dono, 2026-11-30: estava invertido)
       let c = base; const r = ruido(i, h, 3); if (r < .18) c = mistura(c, [92, 80, 66], .35); else if (r > .93) c = mistura(c, [40, 38, 36], .3);   // poeira e encardido
