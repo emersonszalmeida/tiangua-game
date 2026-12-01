@@ -57,7 +57,7 @@ const PORTAO = (() => {
       const vizinho = n => PORTOES.some(q => q.a === p.a && q.c === p.c && q.n === n), juntoE = vizinho(p.a === 'y' ? p.n + 1 : p.n - 1), juntoD = vizinho(p.a === 'y' ? p.n - 1 : p.n + 1);
       const S = [(p.a === 'y' ? p.c - p.n : p.n - p.c) * 64 + M * 64, (p.c + p.n) * 32], x = p.a === 'y' ? S[0] - 64 : S[0], y = S[1] - ALT, im = folha(p.a, f, baixa, juntoE, juntoD);
       const atravessa = p.a === 'y' ? hx - p.c : hy - p.c, aoLongo = p.a === 'y' ? hy : hx;
-      let d = p.n + .5 + p.c; if (Math.abs(atravessa) < 1.6 && aoLongo > p.n - 1 && aoLongo < p.n + 2) d = atravessa < 0 ? hx + hy + .01 : hx + hy - .01;   // atrás do portão: desenhado por cima do personagem
+      let d = p.n + .5 + p.c; if (Math.abs(atravessa) < 1.6 && aoLongo > p.n - 1 && aoLongo < p.n + 2) d = atravessa < 0 ? Math.max(d, hx + hy + .01) : Math.min(d, hx + hy - .01);   // atrás do portão: desenhado por cima do personagem. Na frente dele: só pode ir para TRÁS (dono, 2026-11-30: com hx+hy-0,01 o portão passava a ser desenhado depois da parede vizinha e do pilar da quina e parecia sair da frente da parede)
       if (window.SPR_PAREDE) window.SPR_PAREDE.push({ d, im, x, y, f0: 0, w: im.width, h: im.height, dono: { p: { a: p.a, c: p.c, n: p.n, k: 'gate' } } });
       out.push({ d, f: () => ctx.drawImage(im, x, y) });
     }
