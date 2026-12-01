@@ -314,6 +314,24 @@ function alcanceDe(a) {
 function foraDeCasa() { return window.DENTRO && window.DENTRO.size ? !window.DENTRO.has(Math.floor(hx) + ',' + Math.floor(hy)) : hx > 16.4; }
 // a luz de uma lâmpada só ilumina o cômodo em que ela está: chão e faces de dentro das paredes que a câmera enxerga (fundos e esquerda); a face de fora das paredes da frente e da direita é apagada do brilho
 let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null, DENTRO_CV = null;
+// PINTURA DE FORA (dono, 2026-11-30, escolheu na prévia: 'duas cores'): as faces de FORA da casa (parede com o piso de dentro só do lado de trás, e os pilares delas)
+// ganham barrado cinza-escuro embaixo e creme em cima; as faces vistas por dentro continuam bege. A cor nova segue o brilho do desenho original (textura e sombra),
+// o contorno escuro e a madeira das portas ficam como estão. Barrado = PINTURA.faixa px acima do pé da parede em cada coluna da peça.
+const PINTURA = { topo: [214, 204, 176], baixo: [96, 100, 104], faixa: 34, ref: 182 }, PINTADAS = new WeakMap();
+function pintaPeca(im) { let c = PINTADAS.get(im); if (c) return c; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; if (!W) return im; c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  try { const D = g.getImageData(0, 0, W, H), p = D.data, pe = []; for (let x = 0; x < W; x++) { let y = H - 1; while (y >= 0 && !p[(y * W + x) * 4 + 3]) y--; pe.push(y); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (!p[i + 3]) continue; const r = p[i], gg = p[i + 1], b = p[i + 2];
+      if (r + gg + b < 150) continue;                                       // contorno escuro
+      if (r > gg + 25 && r > b + 40 && r - b > 60 && gg < 120) continue;     // madeira das portas
+      const lum = (r + gg + b) / 3 / PINTURA.ref, cor = pe[x] - y < PINTURA.faixa ? PINTURA.baixo : PINTURA.topo; p[i] = Math.min(255, cor[0] * lum); p[i + 1] = Math.min(255, cor[1] * lum); p[i + 2] = Math.min(255, cor[2] * lum); }
+    g.putImageData(D, 0, 0); } catch (e) { return im; }
+  PINTADAS.set(im, c); return c; }
+// peça do jogo -> a mesma peça pintada, se a face que aparece é de fora da casa (precisa do piso de dentro marcado no F2)
+function PINTURA_FORA(o, dono) { const DEN = window.DENTRO; if (!DEN || !DEN.size || !o || !o.im) return o;
+  const lado = p => [p.a === 'x' ? DEN.has(p.n + ',' + p.c) : DEN.has(p.c + ',' + p.n), p.a === 'x' ? DEN.has(p.n + ',' + (p.c - 1)) : DEN.has((p.c - 1) + ',' + p.n)];   // [lado + (face que aparece), lado -]
+  const fora = p => { const [mais, menos] = lado(p); return !mais && menos; };
+  let pinta = false; if (dono.p) pinta = fora(dono.p); else if (dono.v) { const [vx, vy] = dono.v; pinta = !DEN.has(vx + ',' + vy) && paredes.some(p => (p.a === 'x' ? p.c === vy && (p.n === vx || p.n === vx - 1) : p.c === vx && (p.n === vy || p.n === vy - 1)) && fora(p)); }
+  return pinta ? Object.assign(Object.create(o), { im: pintaPeca(o.im) }) : o; }
 // cômodo iluminado por uma lâmpada: pisos ligados à célula dela sem atravessar parede/porta (e, com piso de dentro marcado no F2, só dentro dele)
 function salaDaLuz(L) { const c0x = Math.floor(L.x), c0y = Math.floor(L.y), sala = new Set(); if (!pisos.has(c0x + ',' + c0y)) return sala; const DEN = window.DENTRO && window.DENTRO.size ? window.DENTRO : null, m = new Set(paredesLuz().map(p => p.a + '|' + p.c + '|' + p.n));
   const passa = (cx, cy, dx, dy) => !(dx === 1 ? m.has('y|' + (cx + 1) + '|' + cy) : dx === -1 ? m.has('y|' + cx + '|' + cy) : dy === 1 ? m.has('x|' + (cy + 1) + '|' + cx) : m.has('x|' + cy + '|' + cx));
