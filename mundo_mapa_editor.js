@@ -319,7 +319,9 @@ let LUZ_CV = null, LUZ_CV2 = null, LUZ_CV3 = null, DENTRO_CV = null;
 // o contorno escuro e a madeira das portas ficam como estão. Barrado = PINTURA.faixa px acima do pé da parede em cada coluna da peça.
 const PINTURA = { topo: [214, 204, 176], baixo: [96, 100, 104], faixa: 34, ref: 182 }, PINTADAS = new WeakMap();
 function pintaPeca(im) { let c = PINTADAS.get(im); if (c) return c; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; if (!W) return im; c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-  try { const D = g.getImageData(0, 0, W, H), p = D.data, pe = []; for (let x = 0; x < W; x++) { let y = H - 1; while (y >= 0 && !p[(y * W + x) * 4 + 3]) y--; pe.push(y); }
+  try { const D = g.getImageData(0, 0, W, H), p = D.data, baixo = []; for (let x = 0; x < W; x++) { let y = H - 1; while (y >= 0 && !p[(y * W + x) * 4 + 3]) y--; baixo.push(y); }
+    // pé da parede: o pixel mais baixo de cada coluna, MENOS no vão de uma porta aberta (ali o mais baixo é a verga, lá em cima, e ela ficava cinza): no vão vale a reta entre as duas pontas da peça
+    const n = Math.min(4, W), p0 = Math.max(...baixo.slice(0, n)), p1 = Math.max(...baixo.slice(W - n)), reta = x => W > 1 ? p0 + (p1 - p0) * x / (W - 1) : p0, pe = baixo.map((b, x) => b >= reta(x) - 8 ? b : Math.round(reta(x)));   // coluna normal: o pé dela; coluna do vão (pé bem acima da reta): a reta
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (!p[i + 3]) continue; const r = p[i], gg = p[i + 1], b = p[i + 2];
       if (r + gg + b < 150) continue;                                       // contorno escuro
       if (r > gg + 25 && r > b + 40 && r - b > 60 && gg < 120) continue;     // madeira das portas
