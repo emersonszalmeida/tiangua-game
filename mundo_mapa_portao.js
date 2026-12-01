@@ -42,6 +42,7 @@ const PORTAO = (() => {
     const escorre = i => { const r = ruido(i, 0, 7); return r < .22 ? 6 + Math.floor(ruido(i, 1, 7) * 26) : 0; };   // colunas com escorrido de ferrugem (comprimento)
     const suja = (b, i, u, h) => { let c = b;
       const baixoSujo = Math.max(0, 1 - u / 22); c = mistura(c, [96, 86, 72], baixoSujo * .45);   // lâminas de baixo encardidas (barro, respingo)
+      if (!juntoE && i >= 3 && i < 11) c = mistura(c, [30, 34, 38], (11 - i) / 8 * .6);   // sombra da parede na beirada esquerda: o portão fica recuado (dono, 2026-11-30)
       const sombraCaixa = cortina - u; if (!baixa && sombraCaixa >= 0 && sombraCaixa < 5) c = mistura(c, [30, 34, 38], (5 - sombraCaixa) / 5 * .55);   // sombra da caixa sobre a cortina: dá o recuo
       const e = escorre(i), daCaixa = cortina - u; if (e && daCaixa >= 0 && daCaixa < e) c = mistura(c, [128, 84, 52], .45 * (1 - daCaixa / e));   // escorrido de ferrugem descendo da caixa
       const r = ruido(i, u, 1); if (r < .035) c = mistura(c, [70, 62, 54], .45); else if (r > .97) c = mistura(c, [190, 196, 198], .25);   // pontos de sujeira e de desgaste
