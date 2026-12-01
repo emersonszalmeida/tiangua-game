@@ -27,6 +27,26 @@ const PORTAO = (() => {
     cv = document.createElement('canvas'); cv.width = 64; cv.height = ALT + 34; const g = cv.getContext('2d'), esc = a === 'x' ? .84 : 1;
     const cor = (r, gg, b, ruido = 0) => 'rgb(' + Math.max(0, Math.round(r * esc + ruido)) + ',' + Math.max(0, Math.round(gg * esc + ruido)) + ',' + Math.max(0, Math.round(b * esc + ruido)) + ')';
     const grao = (i, h) => ((((i * 73856093) ^ (h * 19349663)) >>> 3) % 7) - 3;
+    // ---- PROFUNDIDADE E SUJEIRA (dono, 2026-11-30) ----
+    const ruido = (i, u, s) => (((((i + 31) * 2654435761) ^ ((u + 17) * 40503) ^ (s * 97)) >>> 0) % 1000) / 1000;   // 0..1, fixo por pixel
+    const mistura = (b, alvo, t) => b.map((v, k) => v + (alvo[k] - v) * t);
+    // caixa do rolo: aro claro em cima, corpo que escurece para baixo (curva), lábio escuro embaixo; poeira e encardido
+    const caixa = (i, h) => { const u = topo - 1 - h;   // 0 = topo; 0..2 é o contorno escuro (tratado antes)
+      if ((i === 0 && !juntoE) || (i === 63 && !juntoD)) return cor(46, 52, 58);
+      if (h === topo - CAIXA) return cor(28, 31, 35);                                              // lábio de baixo, em sombra
+      if (u === 3) return cor(150, 162, 170, grao(i, h));                                          // aro de cima pegando luz
+      const t = (u - 4) / (CAIXA - 5), base = mistura([118, 130, 139], [62, 70, 78], Math.min(1, t * 1.15));   // curva: clara em cima, escura embaixo
+      let c = base; const r = ruido(i, h, 3); if (r < .18) c = mistura(c, [92, 80, 66], .35); else if (r > .93) c = mistura(c, [40, 38, 36], .3);   // poeira e encardido
+      return cor(c[0], c[1], c[2], grao(i, h)); };
+    // cortina: a sujeira vai presa às lâminas (u = linha contada da barra de baixo), então sobe junto quando abre
+    const escorre = i => { const r = ruido(i, 0, 7); return r < .22 ? 6 + Math.floor(ruido(i, 1, 7) * 26) : 0; };   // colunas com escorrido de ferrugem (comprimento)
+    const suja = (b, i, u, h) => { let c = b;
+      const baixoSujo = Math.max(0, 1 - u / 22); c = mistura(c, [96, 86, 72], baixoSujo * .45);   // lâminas de baixo encardidas (barro, respingo)
+      const sombraCaixa = cortina - u; if (!baixa && sombraCaixa >= 0 && sombraCaixa < 5) c = mistura(c, [30, 34, 38], (5 - sombraCaixa) / 5 * .55);   // sombra da caixa sobre a cortina: dá o recuo
+      const e = escorre(i), daCaixa = cortina - u; if (e && daCaixa >= 0 && daCaixa < e) c = mistura(c, [128, 84, 52], .45 * (1 - daCaixa / e));   // escorrido de ferrugem descendo da caixa
+      const r = ruido(i, u, 1); if (r < .035) c = mistura(c, [70, 62, 54], .45); else if (r > .97) c = mistura(c, [190, 196, 198], .25);   // pontos de sujeira e de desgaste
+      const mancha = ruido(Math.floor(i / 6), Math.floor(u / 5), 5); if (mancha < .25) c = mistura(c, [88, 82, 74], .22);   // manchas maiores
+      return cor(c[0], c[1], c[2], grao(i, u)); };
     const topo = baixa ? 27 : ALT, cortina = topo - (baixa ? 3 : CAIXA), barra = Math.round(f * (cortina - 5));   // altura onde a cortina acaba (em baixo)
     for (let i = 0; i < 64; i++) {
       const pe = ALT + (a === 'y' ? 32 - Math.ceil((i + 1) / 2) : Math.floor(i / 2)), trilho = (i < 3 && !juntoE) || (i > 60 && !juntoD);
@@ -34,13 +54,13 @@ const PORTAO = (() => {
         let c = null;
         if (baixa && f > .97) { if (trilho && h < 6) c = cor(58, 66, 72); }                         // aberta e cortada: só o pé dos trilhos
         else if (h >= topo - 3) c = cor(47, 38, 34);                                                // contorno escuro do topo (como as paredes)
-        else if (!baixa && h >= topo - CAIXA) c = h === topo - 4 ? cor(128, 142, 152) : h === topo - CAIXA ? cor(40, 46, 52) : (i === 0 && !juntoE) || (i === 63 && !juntoD) ? cor(52, 60, 66) : cor(88, 100, 110, grao(i, h));   // caixa do rolo
+        else if (!baixa && h >= topo - CAIXA) c = caixa(i, h);   // caixa do rolo (com volume e sujeira)
         else if (trilho) c = i === 1 || i === 62 ? cor(92, 102, 110) : cor(52, 59, 66);             // trilhos laterais
         else if (h >= barra && ((juntoE && i < 3) || (juntoD && i > 60))) c = i === 1 || i === 62 ? cor(92, 102, 110) : cor(52, 59, 66);   // meia divisória: faz parte da cortina
         else if (h >= barra) {
           if (h < barra + 4) c = h === barra ? cor(36, 40, 45) : cor(66, 74, 82);                   // barra de baixo
           else if (i >= 27 && i <= 36 && h >= barra + 5 && h <= barra + 6) c = cor(206, 206, 196);  // puxador
-          else { const u = h - barra, m = (((cortina - u) % 7) + 7) % 7; c = m === 0 ? cor(84, 96, 106) : m === 1 ? cor(168, 184, 193, grao(i, u)) : m >= 5 ? cor(114, 128, 138, grao(i, u)) : cor(135, 150, 160, grao(i, u)); }   // lâminas: contadas a partir da barra de baixo, para SUBIREM junto com a cortina (e entrarem na caixa)
+          else { const u = h - barra, m = (((cortina - u) % 7) + 7) % 7, b = m === 0 ? [84, 96, 106] : m === 1 ? [168, 184, 193] : m >= 5 ? [114, 128, 138] : [135, 150, 160]; c = suja(b, i, u, h); }   // lâminas: contadas a partir da barra de baixo, para SUBIREM junto com a cortina (e entrarem na caixa)
         }
         if (c) { g.fillStyle = c; g.fillRect(i, pe - h - 1, 1, 1); }
       }
