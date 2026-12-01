@@ -196,7 +196,8 @@ function itensCasa() {
       const emJ = porta && py >= -31 && (porta === 'L' || porta === 'D' ? px >= -26 && px <= (emT ? -1 : 4) : px >= -4 && px <= 26); const D = emJ ? dj : paraA ? da : db;   // batente da porta média: camada própria, ordenada pela profundidade real (o personagem pode estar no vão, ao lado dele)
       D.data[i] = src[i]; D.data[i + 1] = src[i + 1]; D.data[i + 2] = src[i + 2]; D.data[i + 3] = src[i + 3]; }
     ga.putImageData(da, 0, 0); gb.putImageData(db, 0, 0); gj.putImageData(dj, 0, 0); return (o.fat[chave] = { a: ca, b: cb, j: porta ? cj : null }); };
-  const itemPeca = (nm, X, Y, d, atras, miolo, faixa, dono) => { const o0 = peca(nm); if (!o0) return; const o = dono && typeof PINTURA_FORA === 'function' ? PINTURA_FORA(o0, dono) : o0;   // face de fora da casa: pintada (PINTURA no mundo_mapa_editor.js)
+  const itemPeca = (nm, X, Y, d, atras, miolo, faixa, dono) => { if (window.OCULTA_PAREDES) return; const o0 = peca(nm); if (!o0) return;   // olho do editor (F2): paredes escondidas
+  const o = dono && typeof PINTURA_FORA === 'function' ? PINTURA_FORA(o0, dono) : o0;   // face de fora da casa: pintada (PINTURA no mundo_mapa_editor.js)
    if (dono) window.SPR_PAREDE.push({ d, im: o.im, x: X - o.ax + (faixa ? faixa[0] : 0), y: Y - o.ay, f0: faixa ? faixa[0] : 0, w: faixa ? faixa[1] - faixa[0] : o.w, h: o.h, dono }); if (faixa) { const [f0, f1] = faixa; out.push({ n: nm + '[' + f0 + '-' + f1 + ']', d, atras, parede: dono && dono.p, vert: dono && dono.v, r: [X - o.ax + f0, Y - o.ay, f1 - f0, o.h], f: () => ctx.drawImage(o.im, f0, 0, f1 - f0, o.h, X - o.ax + f0, Y - o.ay, f1 - f0, o.h) }); return; } out.push({ n: nm, d, atras, parede: dono && dono.p, vert: dono && dono.v, r: [X - o.ax, Y - o.ay, o.w, o.h], f: () => { if (miolo) ctx.drawImage(o.im, miolo, 0, o.w - 2 * miolo, o.h, X - o.ax + miolo, Y - o.ay, o.w - 2 * miolo, o.h); else ctx.drawImage(o.im, X - o.ax, Y - o.ay); } }); };
   // cantos de dois braços que o dono desenhou: o V (LU: chegam uma ↘ pela esquerda e uma ↙ por cima, canto da frente) e o Λ (RD: saem uma ↘ para a direita e uma ↙ para baixo, canto do fundo),
   // só quando o vértice tem esses dois braços e nenhum outro, e os dois têm a mesma altura (alta/alta ou média/média). T, cruz e o resto ficam com as paredes soltas.
@@ -927,8 +928,8 @@ function montaMoveis() {
 }
 function itensCena(now) {
   const out = [];
-  for (const m of MOVEIS) { if ((m.ativo && !m.ativo()) || m.chao) continue; if (m.npc) out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), movel: m, f: () => m.desenha(now) }); else out.push({ d: ajustaMuro(m, dMovel(m)), movel: m, f: () => desenhaMovel(m) }); }
-  out.push(...PORTAO.itens(now));
+  for (const m of MOVEIS) { if ((m.ativo && !m.ativo()) || m.chao) continue; if (window.OCULTA_MOVEIS && (!m.npc || m.carro)) continue; /* olho do editor (F2): móveis escondidos (as pessoas continuam) */ if (m.npc) out.push({ d: ajustaMuro(m, m.dd !== undefined ? m.dd : m.x + m.y + m.w), movel: m, f: () => m.desenha(now) }); else out.push({ d: ajustaMuro(m, dMovel(m)), movel: m, f: () => desenhaMovel(m) }); }
+  if (!window.OCULTA_PAREDES) out.push(...PORTAO.itens(now));
   if (window.EDITA) out.push(...CASA_EDIT.overlay());
   return out;
 }
