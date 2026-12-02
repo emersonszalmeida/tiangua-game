@@ -34,7 +34,7 @@ const LUTA = (function () {
     const k = Math.round(Math.atan2((my - cy) * 2, mx - cx) / (Math.PI / 4)); P.dir = DIRS8[((k % 8) + 8) % 8];
   }
   function soco(now, mx, my) { if (J.morto || (typeof D !== 'undefined' && D.ativo) || (typeof CARROT !== 'undefined' && CARROT.ocupado())) return; if (P.punchT0 || P.hitT0 || P.dieT0) return; if (mx !== undefined) viraPara(mx, my); PERS.punch(P, now); }
-  function naFrente(f) { const dx = f.x - hx, dy = f.y - hy, d = Math.hypot(dx, dy); if (d > ALCANCE) return null; const [fx, fy] = emCasas(...VET[P.dir]), fn = Math.hypot(fx, fy); return (dx * fx + dy * fy) / (d * fn || 1) < COS_MIN ? null : { dx, dy, d }; }
+  function naFrente(f) { const dx = f.x - hx, dy = f.y - hy, d = Math.hypot(dx, dy); if (d > ALCANCE || paredeNoMeio(hx, hy, f.x, f.y)) return null; const [fx, fy] = emCasas(...VET[P.dir]), fn = Math.hypot(fx, fy); return (dx * fx + dy * fy) / (d * fn || 1) < COS_MIN ? null : { dx, dy, d }; }
   let socoT0 = -1, golpes = {};
   function seuSoco(now) {   // cada golpe (jab, cruzado) acerta UM só: o mais perto dentro do alcance e do cone da frente
     if (!P.punchT0) return;
@@ -46,19 +46,55 @@ const LUTA = (function () {
       for (const f of todos) { if (!vivo(f)) continue; const r = naFrente(f); if (r && (!a || r.d < a.d)) { alvo = f; a = r; } }
       if (!alvo) continue;
       if (!alvo.hostil) { if (now - avisoEm > 2500) { avisoEm = now; aviso('Ele não é seu inimigo. Não vale a pena bater.'); } continue; }
-      alvo.vida -= DANO[k]; alvo.P.dir = dirPara(alvo.x, alvo.y, hx, hy); alvo.x += a.dx / (a.d || 1) * .03; alvo.y += a.dy / (a.d || 1) * .03;   // empurrãozinho
+      alvo.vida -= DANO[k]; alvo.P.dir = dirPara(alvo.x, alvo.y, hx, hy); passa(alvo, a.dx / (a.d || 1) * .03, a.dy / (a.d || 1) * .03);   // empurrãozinho
       if (alvo.vida <= 0) { alvo.vida = 0; PERS.die(alvo.P, now); alvo.morreuEm = now; } else PERS.hit(alvo.P, now);
       for (const r of rivais) if (vivo(r) && Math.hypot(r.x - hx, r.y - hy) <= ALERTA) PERS.combate(r.P, now);   // quem apanha alerta a gangue: todos num raio de ALERTA casas vêm ajudar
     }
   }
   atacante = null; let proxTurno = 0, giro = 0, proxGiro = 0;   // atacante: só UM inimigo ataca por vez (a vez dele); os outros esperam rodeando
   function soltaVez(f, now) { atacante = null; if (f.atacou) f.ultAtaque = now; f.atacou = false; proxTurno = now + TURNO_MS * (.3 + Math.random() * 1.6); }   // o intervalo até o próximo varia (de 30% a 190% de TURNO_MS)
+  // ---- COLISÃO DE QUEM LUTA (dono, 2026-12-02: "os npc ignoram colisão") ----
+  // sólido = parede, móvel, portão, árvore. Carro (o do jogador e os do trânsito) também barra, mas quem já está encostado nele pode se afastar (o motorista desce colado no carro).
+  const solido = (x, y) => (typeof bateParede === 'function' && bateParede(x, y)) || (typeof objetos !== 'undefined' && objetos.some(o => Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3 && bateArv(o, x, y)));
+  function carroBarra(x, y, dx0, dy0) {   // indo de (dx0, dy0) para (x, y) entra num carro? (quem já está dentro da caixa dele só pode se afastar do centro)
+    const perto = (cx, cy) => Math.hypot(x - cx, y - cy) < Math.hypot(dx0 - cx, dy0 - cy) + 1e-6;
+    if (typeof CARROT !== 'undefined' && CARROT.caixa && CARROT.caixa(x, y) && (!CARROT.caixa(dx0, dy0) || perto(CARROT.car.x, CARROT.car.y))) return true;
+    if (typeof TRANSITO !== 'undefined' && TRANSITO.naCasa) { const c = TRANSITO.naCasa(x, y, .3, .15); if (c && (TRANSITO.naCasa(dx0, dy0, .3, .15) !== c || perto(...MT.tile(c.x, c.z)))) return true; }
+    return false;
+  }
+  const pode = (f, x, y) => { if (carroBarra(x, y, f.x, f.y)) return false; return !solido(x, y) || solido(f.x, f.y); };   // quem já nasceu dentro de algo pode sair
+  function passa(f, dx, dy) {   // anda (dx, dy) em passos curtos, deslizando na parede; devolve quanto andou
+    const x0 = f.x, y0 = f.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .04)); dx /= n; dy /= n;
+    for (let i = 0; i < n; i++) { if (pode(f, f.x + dx, f.y + dy)) { f.x += dx; f.y += dy; } else if (pode(f, f.x + dx, f.y)) f.x += dx; else if (pode(f, f.x, f.y + dy)) f.y += dy; else break; }
+    return Math.hypot(f.x - x0, f.y - y0);
+  }
+  // reto primeiro; se algo barra, escolhe um lado e vai beirando o obstáculo até a frente abrir (3 s sem conseguir: troca de lado)
+  function abre(f, ux, uy, ate) { for (let d = .06; d <= ate; d += .06) if (!pode(f, f.x + ux * d, f.y + uy * d)) return false; return true; }
+  const roda = (x, y, g) => { const a = g * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
+  function contorna(f, ux, uy, v, now, dist) {
+    const frente = Math.min(.5, dist);
+    if (abre(f, ux, uy, frente)) { f.lado = 0; return passa(f, ux * v, uy * v) > v * .3; }
+    if (!f.lado) { f.desde = now; f.lado = 1; for (let g = 15; g <= 165; g += 15) { const e = abre(f, ...roda(ux, uy, g), .4), d = abre(f, ...roda(ux, uy, -g), .4); if (e || d) { f.lado = e && d ? (Math.random() < .5 ? 1 : -1) : e ? 1 : -1; break; } } }
+    else if (now - f.desde > 3000) { f.desde = now; f.lado = -f.lado; }
+    for (const ate of [.3, .08]) for (let g = 15; g <= 165; g += 15) { const [x, y] = roda(ux, uy, g * f.lado); if (abre(f, x, y, ate)) return passa(f, x * v, y * v) > v * .3; }
+    return false;
+  }
+  // parede ou portão entre os dois: o soco não atravessa
+  function paredeNoMeio(x0, y0, x1, y1) {
+    if (typeof rectsP === 'undefined') return false;
+    for (let i = 1; i < 16; i++) { const u = i / 16, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u; if (rectsP.some(([a, b, c, d]) => x > a && x < c && y > b && y < d)) return true; }
+    return typeof BATE_PORTAO === 'function' && BATE_PORTAO((x0 + x1) / 2, (y0 + y1) / 2);
+  }
+  // corpo: o jogador não atravessa quem está de pé (só barra se estiver chegando mais perto). extras = outras pessoas de pé ({x, y}) que não estão lutando
+  const CORPO = .26, extras = [];
+  function corpo(x, y) { const barra = g => { const d = Math.hypot(x - g.x, y - g.y); return d < CORPO && d < Math.hypot(hx - g.x, hy - g.y); }; return todos.some(g => vivo(g) && barra(g)) || extras.some(q => q().some(barra)); }
   function anda(f, tx, ty, vel, now, dt, encara) {   // anda até (tx,ty) sem sair de cima de ninguém; continua olhando para você
     const N = f.P, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
     if (f.andando ? d < .08 : d < .25) { f.andando = false; return false; }   /* só começa a andar se estiver a mais de .25 do ponto, e só para quando chegar perto (.08): sem liga-desliga tremendo */
     f.andando = true;
-    const v = Math.min(d, vel * dt); f.x += dx / d * v; f.y += dy / d * v;
-    for (const g of todos) { if (g === f || !vivo(g)) continue; const ex = f.x - g.x, ey = f.y - g.y, e = Math.hypot(ex, ey); if (e < .3 && e > 0) { f.x += ex / e * (.3 - e); f.y += ey / e * (.3 - e); } }
+    const v = Math.min(d, vel * dt), andou = v < 1e-6 || contorna(f, dx / d, dy / d, v, now, d);
+    for (const g of todos) { if (g === f || !vivo(g)) continue; const ex = f.x - g.x, ey = f.y - g.y, e = Math.hypot(ex, ey); if (e < .3 && e > 0) passa(f, ex / e * (.3 - e), ey / e * (.3 - e)); }
+    encara(); if (!andou) return false;   // barrado de todo lado: fica parado em vez de andar no lugar
     PERS.step(N, 1, 0, false, now); encara(); return true;
   }
   const agressivo = (f, now) => f.P.combT0 && now - f.P.combT0 < 8000;
@@ -70,7 +106,7 @@ const LUTA = (function () {
       const q = PERS.punchFrame(N);
       for (const k in DANO_NPC) {
         if (q < +k || f.golpesNpc[k]) continue; f.golpesNpc[k] = 1;
-        if (d > ALCANCE + .05) continue;
+        if (d > ALCANCE + .05 || paredeNoMeio(f.x, f.y, hx, hy)) continue;
         const mesmoCombo = golpeDe === f && golpeAtq === N.punchT0;
         if (now - golpeEm < PROTEGIDO_MS && !mesmoCombo) continue;
         if (!mesmoCombo) { golpeEm = now; golpeDe = f; golpeAtq = N.punchT0; PERS.hit(P, now); }
@@ -125,5 +161,5 @@ const LUTA = (function () {
     } }));
   }
   cv.addEventListener('mousedown', e => { if (e.button !== 0) return; if (typeof CLIQUE !== 'undefined' && CLIQUE.trata(e)) return;   /* clique em algo com interação não vira soco (mundo_mapa_clique.js) */ const r = cv.getBoundingClientRect(); soco(performance.now(), (e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); });
-  return { soco, itens, cria, limpa, provoca, todos, rivais, vivo };
+  return { soco, itens, cria, limpa, provoca, todos, rivais, vivo, corpo, extras, solido };
 })();

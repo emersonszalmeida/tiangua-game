@@ -1057,7 +1057,7 @@ function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'unde
   if (DEITAR.passo(now, dx, dy)) { dx = 0; dy = 0; run = false; } else { if (PERS.preso(P, now)) { dx = 0; dy = 0; run = false; } PERS.step(P, dx, dy, run, now); }
   if (dx || dy) { const v = (run ? 190 : 110) * dt; // pixels de tela
     const sxv = dx / Math.hypot(dx, dy) * v, syv = dy / Math.hypot(dx, dy) * v * .5;
-    const nx = hx + (sxv / 64 + syv / 32) / 2, ny = hy + (syv / 32 - sxv / 64) / 2; const livre = (x, y) => !objetos.some(o => bateArv(o, x, y)) && !bateParede(x, y) && !CARROT.bate(x, y); if (livre(nx, ny)) { hx = nx; hy = ny; } else if (livre(nx, hy)) hx = nx; else if (livre(hx, ny)) hy = ny; }
+    const nx = hx + (sxv / 64 + syv / 32) / 2, ny = hy + (syv / 32 - sxv / 64) / 2; const livre = (x, y) => !objetos.some(o => bateArv(o, x, y)) && !bateParede(x, y) && !CARROT.bate(x, y) && !LUTA.corpo(x, y); if (livre(nx, ny)) { hx = nx; hy = ny; } else if (livre(nx, hy)) hx = nx; else if (livre(hx, ny)) hy = ny; }
   hsx = (hx - hy) * 64 + M * 64; hsy = (hx + hy) * 32; const cx = cv.width / 2, cy = cv.height / 2;
   ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(cx - hsx * K), Math.round(cy - hsy * K)); ctx.scale(K, K);
   { const X0 = -391.8, Z0 = 196.8, PM = MAPACHAO.PPM, sx0 = (10.5 - 13) * 64 + M * 64, sy0 = (10.5 + 13) * 32;

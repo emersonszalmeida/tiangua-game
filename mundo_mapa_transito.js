@@ -65,6 +65,7 @@ const TRANSITO = (() => {
     const l = [];
     for (const o of carros) { const m = medidaDe(o).meio - 1.1, de = o.fica ? { jog: 'p' + o.id, parado: true } : o; for (const u of [-m, 0, m]) l.push({ x: o.x + o.hx * u, z: o.z + o.hz * u, de, raio: 1.9, corpo: 1.1 }); }
     const k = CARROT.car; if (k.on) { const [x, z] = MT.plano(k.x, k.y), a = k.dir * Math.PI / 8, dono = { jog: 'carro', parado: Math.abs(k.v || 0) < .3 }; for (const u of [-1.7, 0, 1.7]) l.push({ x: x + Math.sin(a) * u, z: z + Math.cos(a) * u, de: dono, raio: 2, corpo: 1.1 }); }
+    if (typeof LUTA !== 'undefined') LUTA.todos.forEach((f, i) => { if (!LUTA.vivo(f)) return; const [x, z] = MT.plano(f.x, f.y); l.push({ x, z, de: { jog: 'luta' + (f.id || i), parado: true }, raio: 1.6, corpo: .5 }); });   // quem está brigando na rua também é pedestre
     if (aPe()) { const [x, z] = MT.plano(hx, hy); l.push({ x, z, de: { jog: 'pe', parado: true }, raio: 1.6, corpo: .5 }); }
     return l;
   }

@@ -46,7 +46,7 @@ const MOTORISTA = (() => {
   function volta(m) { const c = m.c; some(m); if (!TRANSITO.carros.includes(c)) return; c.motorista = null; c.saida = null; c.pinta = null; c.pele = null; c.medida = null; c.preso = false; c.fica = false; }
   function apanhou(m) { const perde = Math.min(J.grana, 10); some(m); PERS.revive(P); P.combT0 = 0; J.morto = false; J.vida = 25; J.grana -= perde; desenhaHud(true); salva(); const c = m.c; if (TRANSITO.carros.includes(c)) volta(m);
     dlgSeq([['', 'O motorista leva a melhor e você apaga por uns instantes.'], ['', perde ? 'Quando volta a si, ele já foi embora, e levou R$ ' + perde + '.' : 'Quando volta a si, ele já foi embora.']]); }
-  let apanhando = 0;
+  let apanhando = 0; LUTA.extras.push(() => briga.filter(m => m.fase === 'gritando'));   // gritando também é corpo: não dá para atravessar
   function passo(agora) {
     for (const m of [...briga]) {
       if (m.jogo !== J.f) { some(m); continue; }   // jogo novo

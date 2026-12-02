@@ -330,3 +330,8 @@ Removidos protótipos antigos (conceito de clãs/Tianguá e experimentos): index
 - mundo_mapa_minimapa.js: mapa pequeno no canto de baixo à direita, clique abre o grande. Rota pelas ruas (RUAS) até o destino da missão (MINIMAPA alvo: Valdir ou Tadeu), passando pelo portão.
 - Mapa grande: roda ou + e - dão zoom, TUDO mostra a cidade inteira, EU volta ao personagem, arrastar move, clicar marca um destino (J.f.marca; vale mais que o da missão; LIMPAR, clicar na marca ou chegar lá tira).
 - Valdir mudou para o ponto marcado pelo dono no mapa (mesa em x 29,4, y -47,5; ~240 m pela rua). A Guilda continua no começo do caminho. De carro o jogador passa por ela sem ser parado (a decidir).
+
+## Colisão dos NPCs (2026-12-02, dono: "os npc ignoram colisão")
+- luta.js (Guilda e motorista): andar, empurrão do soco e afastamento passam por `passa`/`contorna`; paredes, móveis, portões, árvores e carros barram, e eles beiram o obstáculo. Soco não atravessa parede (`paredeNoMeio`).
+- O jogador não atravessa quem está lutando ou gritando (`LUTA.corpo`, no movimento do mundo_mapa.html; `LUTA.extras` = outras pessoas de pé). `CARROT.caixa` = caixa do carro com ou sem gente dentro.
+- Trânsito trata quem briga na rua como pedestre. Não há busca de caminho de verdade: numa planta muito fechada o NPC pode não achar a porta. O amigo do carro (tecla F) continua sem colisão (não é usado no mapa).

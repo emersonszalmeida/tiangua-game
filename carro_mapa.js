@@ -148,6 +148,7 @@ const CARROT = (function () {
   function desprende() { const semParede = (x, y) => { for (let i = 1; i <= 30; i++) { const u = i / 30, px = c.x + (x - c.x) * u, py = c.y + (y - c.y) * u; try { if (bateParede(px, py)) return false; } catch (e) { return true; } } return true; };   // do centro do carro até o ponto sem atravessar parede (não pula para dentro de outro cômodo)
     const ok = (x, y) => pontoLivre(x, y) && !bate(x, y) && semParede(x, y); if (ok(hx, hy)) return;
     for (let r = .1; r <= 4; r += .1) for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; if (ok(x, y)) { hx = x; hy = y; return; } } }
+  const caixa = (x, y) => { if (!c.on) return false; const [mx, mz] = emMetros(x - c.x, y - c.y); return Math.abs(mx) < 1.0 && Math.abs(mz) < 2.35; };   // a caixa do carro, com ou sem gente dentro (colisão dos NPCs)
   function bate(x, y) { if (!c.on || c.estado === 'dentro') return false; const [mx, mz] = emMetros(x - c.x, y - c.y); return Math.abs(mx) < 1.0 && Math.abs(mz) < 2.35; }
   function poeEm(x, y, dir) { c.x = x; c.y = y; c.dir = ((dir | 0) % 16 + 16) % 16; c.v = 0; c.re = false; c.on = true; c.estado = 'parado'; api.escondido = false; desencaixa(); }
   function reinicia() { c.on = false; c.estado = 'parado'; c.v = 0; c.re = false; c.disp = false; c.pass = false; api.escondido = false; c.am.est = 'fora'; c.am.existe = false; }
@@ -180,7 +181,7 @@ const CARROT = (function () {
       else ctx.drawImage(im, q * cw, lin, cw, ch, sx - Math.round(meta.anchor[0]), sy - Math.round(meta.anchor[1]), cw, ch); ctx.restore();
     } }];
   }
-  const api = { vestir, pele: () => pele, imagens: () => ({ IM, META }), itens, escondido: false, estado: () => c.estado, car: c, interage, ocupado, rotulo, bate, poeEm, reinicia, set disponivel(v) { c.disp = !!v; }, get disponivel() { return c.disp; }, set amigoOn(v) { c.amigoOn = !!v; } };
+  const api = { caixa, vestir, pele: () => pele, imagens: () => ({ IM, META }), itens, escondido: false, estado: () => c.estado, car: c, interage, ocupado, rotulo, bate, poeEm, reinicia, set disponivel(v) { c.disp = !!v; }, get disponivel() { return c.disp; }, set amigoOn(v) { c.amigoOn = !!v; } };
   // enquanto entra, está dentro ou sai o personagem não aparece nem anda (ele está no desenho do carro)
   const desenha0 = PERS.draw, preso0 = PERS.preso, step0 = PERS.step;
   PERS.step = function (Pp, dx, dy, run, ts) { if (Pp === P && c.estado === 'indo' && !c.interno) { Pp.ts = ts; return; } return step0(Pp, dx, dy, run, ts); };
