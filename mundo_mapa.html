@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mundo — mapa grande</title>
 <style>
 html,body{margin:0;height:100%;background:#1a1612;overflow:hidden;color:#eee;font:13px system-ui,sans-serif}
@@ -39,6 +39,47 @@ canvas{position:fixed;inset:0;image-rendering:pixelated}
 #dops{display:flex;flex-direction:column;gap:6px;margin-top:10px}#dops button{text-align:left;background:#3a3028;color:#eee;border:1px solid #5a4630;border-radius:5px;padding:7px 10px;font:15px system-ui;cursor:pointer}#dops button:hover:not(:disabled){background:#5a4630}#dops button:disabled{opacity:.4;cursor:default}
 #dc{margin-top:8px;text-align:right;font-size:12px;color:#9a8a76;cursor:pointer}
 #novo{margin-top:6px;width:100%;background:#3a3028;color:#ccc;border:1px solid #5a4630;border-radius:4px;padding:3px;cursor:pointer;font:11px system-ui}
+
+/* ---- celular: só vale em tela estreita (max-width:760px); no desktop nada muda ---- */
+#toque{display:none;position:fixed;inset:0;z-index:20;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#tq-joy{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:rgba(20,16,12,.45);border:2px solid rgba(255,215,106,.5);pointer-events:auto;touch-action:none}
+#tq-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,215,106,.85);border:2px solid #5a4630}
+#tq-acoes{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:158px;pointer-events:auto}
+#tq-acoes button{border:2px solid #5a4630;border-radius:50%;background:rgba(58,48,40,.85);color:#eee;font:700 12px system-ui;cursor:pointer;touch-action:manipulation}
+#tq-agir{width:64px;height:64px;font-size:13px;border-color:#ffd76a!important;background:rgba(90,70,48,.9)!important}
+#tq-soco{width:56px;height:56px}
+#tq-corre{width:48px;height:48px}
+#tq-corre.on{border-color:#ffd76a;background:#5a4630}
+#tq-zm,#tq-zp{width:44px;height:44px;font-size:18px}
+@media (max-width:760px){
+  html,body{overscroll-behavior:none}
+  canvas{touch-action:none}
+  #ui{display:none}
+  #hud{left:8px;top:8px;width:min(46vw,168px);padding:6px 8px;font-size:11px}
+  #hud .barra{grid-template-columns:30px 1fr 22px;font-size:11px}
+  #hud #hora,#hud #grana{font-size:11px}
+  #hud #obj{font-size:10px}
+  #hud #novo{font-size:11px;padding:5px}
+  #painel{right:3vw;top:8px;width:min(94vw,320px);max-height:52vh}
+  #inv{bottom:138px;gap:4px;padding:4px}
+  #inv .slot{width:34px;height:34px}
+  #inv .slot .n{font-size:8px}
+  #inv .slot .q{font-size:10px}
+  #dica{bottom:186px;max-width:92vw;text-align:center;font-size:13px;padding:6px 10px}
+  #aviso{top:58px;max-width:92vw;text-align:center;font-size:13px}
+  #dlg{bottom:196px;width:min(680px,94%);max-height:38vh;overflow:auto;font-size:15px;padding:10px 12px}
+  #dops button{min-height:44px;font-size:15px}
+  #morte{font-size:24px}
+  #cel-botao{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important}
+  #mapa-mini{left:auto!important;right:10px!important;top:64px!important;bottom:auto!important;width:64px!important;height:64px!important}
+  #toque{display:block}
+}
+@media (max-width:760px) and (max-height:520px){
+  #inv{bottom:118px}
+  #inv .slot{width:30px;height:30px}
+  #dica{bottom:158px}
+  #dlg{bottom:168px;max-height:44vh}
+}
 </style></head>
 <body>
 <canvas id="g"></canvas>
@@ -52,6 +93,7 @@ canvas{position:fixed;inset:0;image-rendering:pixelated}
 <div id="inv"></div><div id="dica" style="display:none"></div><div id="aviso"></div>
 <div id="morte" style="display:none">Você morreu<small>aperte R para recomeçar</small></div>
 <div id="painel"></div>
+<div id="toque"><div id="tq-joy"><div id="tq-knob"></div></div><div id="tq-acoes"><button id="tq-agir" type="button">AGIR</button><button id="tq-soco" type="button">SOCAR</button><button id="tq-corre" type="button">CORRER</button><button id="tq-zp" type="button" aria-label="Aproximar o zoom">+</button><button id="tq-zm" type="button" aria-label="Afastar o zoom">−</button></div></div>
 <script src="tiangua_mapa/ruas_mapa.js"></script><script src="tiangua_mapa/asfalto_tex.js"></script><script src="tiangua_mapa/mapa_chao.js"></script><script src="mundo_mapa_terreno.js"></script><script src="mundo_mapa_carros.js"></script><script src="casa_layout.js"></script><script src="mundo_mapa_editor.js"></script><script src="mundo_mapa_portao.js"></script><script src="mundo_mapa_cama.js"></script><script src="mundo_mapa_deitar_folha.js"></script><script src="mundo_mapa_deitar.js"></script><script src="mundo_mapa_roupeiro.js"></script><script src="mundo_mapa_bancada.js"></script><script src="mundo_mapa_comoda.js"></script><script src="mundo_mapa_geladeira.js"></script><script src="mundo_mapa_pilha.js"></script><script src="mundo_mapa_caixa.js"></script><script src="mundo_mapa_banheiro.js"></script><script src="mundo_mapa_telhado.js"></script><script src="mundo_mapa_sombra_dados.js"></script><script src="mundo_mapa_sombra.js"></script>
 <script src="animacao3d/sprites_manifest.js"></script><script>/* personagem: as folhas do modelo 3D (animacao3d/sprites_manifest.js) quando existem; sem elas (pasta animacao3d não enviada ao git) usa o personagem ANTIGO (sprites7/idles/personagem.js) para o jogo abrir mesmo assim, sem as animações de luta */ document.write(typeof SPRITES !== 'undefined' ? '<script src="sprites_jogo.js"><\/script><script src="personagem_sheet.js"><\/script>' : '<script src="sprites7.js"><\/script><script src="idles.js"><\/script><script src="personagem.js"><\/script><script src="sprites_jogo.js"><\/script><script src="personagem_reserva.js"><\/script>');</script><script src="terreno_dados.js"></script><script src="decoracao_dados.js"></script><script src="arvore_dados.js"></script><script src="paredes.js?v=11"></script><script src="cantos_dados.js?v=1"></script><script src="casa_pecas_dados.js?v=40"></script>
 <script>
@@ -1081,4 +1123,4 @@ function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'unde
     window.ORDEM = [...antes, jog, ...depois].map(it => (it.n || (it.jog ? 'JOG' : '?')) + ' d=' + it.d.toFixed(4) + (it.atras ? ' atras' : '') + ' r=' + (it.r ? it.r.join(',') : '')); CHAO_ITENS(); SOMBRA.desenha(now); ordemMoveis([...antes, jog, ...depois], jog, hx, hy).forEach((it, i) => { if (!(window.SKIP && window.SKIP.has(i))) it.f(); if (it === jog && window.SIL_INICIO) window.SIL_INICIO(); }); if (window.SIL_FIM) window.SIL_FIM(); } ctx.restore(); ambiente(now); TELHADO.desenha(); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-</script><script src="luta.js"></script><script src="mundo_mapa_clique.js"></script><script src="carro_mapa.js"></script><script src="mundo_mapa_celular_folha.js"></script><script src="mundo_mapa_celular_mao.js"></script><script src="mundo_mapa_celular.js"></script><script src="mundo_mapa_missao1.js"></script><script src="mundo_mapa_minimapa.js"></script><script src="mundo_mapa_farol.js"></script><script src="mundo_mapa_transito_folha.js"></script><script src="mundo_mapa_transito.js"></script><script src="mundo_mapa_grito_folha.js"></script><script src="mundo_mapa_motorista.js"></script><script>addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) LUTA.soco(performance.now()); });</script></body></html>
+</script><script src="luta.js"></script><script src="mundo_mapa_clique.js"></script><script src="mundo_mapa_mobile.js"></script><script src="carro_mapa.js"></script><script src="mundo_mapa_celular_folha.js"></script><script src="mundo_mapa_celular_mao.js"></script><script src="mundo_mapa_celular.js"></script><script src="mundo_mapa_missao1.js"></script><script src="mundo_mapa_minimapa.js"></script><script src="mundo_mapa_farol.js"></script><script src="mundo_mapa_transito_folha.js"></script><script src="mundo_mapa_transito.js"></script><script src="mundo_mapa_grito_folha.js"></script><script src="mundo_mapa_motorista.js"></script><script>addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) LUTA.soco(performance.now()); });</script></body></html>

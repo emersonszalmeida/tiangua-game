@@ -37,6 +37,9 @@ troca('if (TERR.cv) ctx.drawImage(TERR.cv, 0, 0);', `{ const X0 = -391.8, Z0 = 1
   tr('    const a = ANG[c.dir] * Math.PI / 180, m = c.v * dt, [ox, oy]', '    if (c.v > vmaxAqui()) c.v = Math.max(vmaxAqui(), c.v - 8 * dt);\n    const a = ANG[c.dir] * Math.PI / 180, m = c.v * dt, [ox, oy]');
   // ao descer do carro, se a porta der em parede, o personagem vai para o ponto livre mais perto; sombra = pegada do carro (sombraCarro em mundo_mapa_carros.js)
   tr('  function bate(x, y) {', "  // ao descer do carro o personagem fica ao lado da porta; se ali for parede, árvore ou o próprio carro (carro estacionado colado no muro), vai para o ponto livre mais perto (dono, 2026-11-29: \"saiu do carro e ficou preso na parede\")\n  function desprende() { const semParede = (x, y) => { for (let i = 1; i <= 30; i++) { const u = i / 30, px = c.x + (x - c.x) * u, py = c.y + (y - c.y) * u; try { if (bateParede(px, py)) return false; } catch (e) { return true; } } return true; };   // do centro do carro até o ponto sem atravessar parede (não pula para dentro de outro cômodo)\n    const ok = (x, y) => pontoLivre(x, y) && !bate(x, y) && semParede(x, y); if (ok(hx, hy)) return;\n    for (let r = .1; r <= 4; r += .1) for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; if (ok(x, y)) { hx = x; hy = y; return; } } }\n  function bate(x, y) {");
+  // a caixa do carro, com ou sem gente dentro (colisão dos NPCs, em luta.js) — estava só no carro_mapa.html
+  tr('  function bate(x, y) {', '  const caixa = (x, y) => { if (!c.on) return false; const [mx, mz] = emMetros(x - c.x, y - c.y); return Math.abs(mx) < 1.0 && Math.abs(mz) < 2.35; };   // a caixa do carro, com ou sem gente dentro (colisão dos NPCs)\n  function bate(x, y) {');
+  tr('  const api = { vestir,', '  const api = { caixa, vestir,');
   tr("    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; }", "    if (c.estado === 'saindo' && now - c.t0 > fim('sair') - 600) { segue('sair', 1e9); viraNoFim(); c.estado = 'parado'; api.escondido = false; desprende(); }");
   tr("      ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill();", "      if (typeof sombraCarro === 'function') sombraCarro(ctx, sx, sy, c.dir, PPM, medida && medida.meio, medida && medida.largura); else { ctx.fillStyle = 'rgba(20,20,24,.30)'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.9 * 1.3 * PPM * .5 * 1.05, 1.9 * 1.3 * PPM * .25, 0, 0, Math.PI * 2); ctx.fill(); }");
   fs.writeFileSync('carro_mapa.js', t); }
@@ -97,7 +100,7 @@ corta('function ambiente(now) {', '// ---- mapa da cena ----', fs.readFileSync('
 troca('<script src="mundo_mapa_editor.js"></script>', '<script src="mundo_mapa_editor.js"></script><script src="mundo_mapa_portao.js"></script>');
 troca('y + RP > b && y - RP < d) || bateMovel(x, y);', 'y + RP > b && y - RP < d) || bateMovel(x, y) || BATE_PORTAO(x, y);');
 troca("const m = new Set(paredes.map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila", "const m = new Set(paredesLuz().map(p => p.a + '|' + p.c + '|' + p.n)), sala = new Set([c0x + ',' + c0y]), fila");
-troca('  if (window.EDITA) out.push(...CASA_EDIT.overlay());', '  out.push(...PORTAO.itens(now));\n  if (window.EDITA) out.push(...CASA_EDIT.overlay());');
+troca('  if (window.EDITA) out.push(...CASA_EDIT.overlay());', '  if (!window.OCULTA_PAREDES) out.push(...PORTAO.itens(now));\n  if (window.EDITA) out.push(...CASA_EDIT.overlay());');   // olho do editor (F2): portão escondido junto com as paredes
 troca('if (CARROT.ocupado()) { CARROT.interage(); return; }', 'if (CARROT.ocupado()) { if (PORTAO.doCarro()) return; CARROT.interage(); return; }');
 troca('CARROT.ocupado() ? CARROT.rotulo() :', 'CARROT.ocupado() ? (PORTAO.rotuloCarro() || CARROT.rotulo()) :');
 troca('SPAWN = CASA_EDIT.nascer(SPAWN); TERR.render();', 'SPAWN = CASA_EDIT.nascer(SPAWN); PORTAO.liga(); TERR.render();');
@@ -152,6 +155,15 @@ troca('liga(cx1, 14.0, 11.5, 1.6, ', 'liga(cx1, 14.25, 10.75, 1.2, ');
 // BANHEIRO (mundo_mapa_banheiro.js, de faz_banheiro.mjs): peças no FIM da lista; o editor monta no menor cômodo vazio (montaBanheiro)
 troca('<script src="mundo_mapa_caixa.js"></script>', '<script src="mundo_mapa_caixa.js"></script><script src="mundo_mapa_banheiro.js"></script>');
 troca('for (const m of MOVEIS) { if (m.ativo && !m.ativo()) continue; if (m.npc)', 'for (const m of MOVEIS) { if ((m.ativo && !m.ativo()) || m.chao) continue; if (m.npc)');
+// ---- EDITAÇÕES À MÃO que estavam só no mundo_mapa.html (2026-12-05): trazidas para o gerador,
+// para o `node faz_mundo_mapa.mjs` reproduzir o jogo atual sem perder nada ----
+// (1) olho do editor (F2) que esconde as paredes — o botão vive em mundo_mapa_editor.js
+// (o \n no fim é obrigatório: o comentário // iria engolir o `const o = ...` da mesma linha)
+troca("const itemPeca = (nm, X, Y, d, atras, miolo, faixa, dono) => { const o0 = peca(nm); if (!o0) return;", "const itemPeca = (nm, X, Y, d, atras, miolo, faixa, dono) => { if (window.OCULTA_PAREDES) return; const o0 = peca(nm); if (!o0) return;   // olho do editor (F2): paredes escondidas\n ");
+// (2) olho do editor (F2) que esconde os móveis (as pessoas continuam)
+troca('for (const m of MOVEIS) { if ((m.ativo && !m.ativo()) || m.chao) continue; if (m.npc)', 'for (const m of MOVEIS) { if ((m.ativo && !m.ativo()) || m.chao) continue; if (window.OCULTA_MOVEIS && (!m.npc || m.carro)) continue; /* olho do editor (F2): móveis escondidos (as pessoas continuam) */ if (m.npc)');
+// (3) a pé, o personagem não atravessa quem está lutando (LUTA.corpo, em luta.js)
+troca('&& !CARROT.bate(x, y); if (livre(nx, ny)) { hx = nx; hy = ny; }', '&& !CARROT.bate(x, y) && !LUTA.corpo(x, y); if (livre(nx, ny)) { hx = nx; hy = ny; }');
 troca('SOMBRA.desenha(now);', 'CHAO_ITENS(); SOMBRA.desenha(now);');
 // INTERAÇÕES COM O MOUSE (mundo_mapa_clique.js): clique no lugar do E; as dicas na tela falam em clique
 troca('<script src="luta.js"></script>', '<script src="luta.js"></script><script src="mundo_mapa_clique.js"></script>');
@@ -180,6 +192,57 @@ troca('<script src="mundo_mapa_minimapa.js"></script>', '<script src="mundo_mapa
 troca('<script src="mundo_mapa_farol.js"></script>', '<script src="mundo_mapa_farol.js"></script><script src="mundo_mapa_transito_folha.js"></script><script src="mundo_mapa_transito.js"></script>');
 // MOTORISTA QUE DESCE PARA BRIGAR (mundo_mapa_motorista.js; faz_grito.mjs e faz_roubo.mjs geram os desenhos)
 troca('<script src="mundo_mapa_transito.js"></script>', '<script src="mundo_mapa_transito.js"></script><script src="mundo_mapa_grito_folha.js"></script><script src="mundo_mapa_motorista.js"></script>');
+// ---- CELULAR (2026-12-05): adaptação para tela de toque, sem mexer no desktop ----
+// Tudo aqui é injetado pelo gerador no mundo_mapa.html (nunca editado à mão).
+// Regra de ouro: nenhuma regra fora de @media (max-width:760px) muda no desktop.
+// O joystick e os botões vivem em mundo_mapa_mobile.js e reaproveitam `keys` (WASD),
+// interagir() (E/clique) e LUTA.soco() (Q) — nenhum sistema novo de movimento.
+troca('<meta name="viewport" content="width=device-width,initial-scale=1">', '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">');
+troca('</style>', `
+/* ---- celular: só vale em tela estreita (max-width:760px); no desktop nada muda ---- */
+#toque{display:none;position:fixed;inset:0;z-index:20;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#tq-joy{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:rgba(20,16,12,.45);border:2px solid rgba(255,215,106,.5);pointer-events:auto;touch-action:none}
+#tq-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,215,106,.85);border:2px solid #5a4630}
+#tq-acoes{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:158px;pointer-events:auto}
+#tq-acoes button{border:2px solid #5a4630;border-radius:50%;background:rgba(58,48,40,.85);color:#eee;font:700 12px system-ui;cursor:pointer;touch-action:manipulation}
+#tq-agir{width:64px;height:64px;font-size:13px;border-color:#ffd76a!important;background:rgba(90,70,48,.9)!important}
+#tq-soco{width:56px;height:56px}
+#tq-corre{width:48px;height:48px}
+#tq-corre.on{border-color:#ffd76a;background:#5a4630}
+#tq-zm,#tq-zp{width:44px;height:44px;font-size:18px}
+@media (max-width:760px){
+  html,body{overscroll-behavior:none}
+  canvas{touch-action:none}
+  #ui{display:none}
+  #hud{left:8px;top:8px;width:min(46vw,168px);padding:6px 8px;font-size:11px}
+  #hud .barra{grid-template-columns:30px 1fr 22px;font-size:11px}
+  #hud #hora,#hud #grana{font-size:11px}
+  #hud #obj{font-size:10px}
+  #hud #novo{font-size:11px;padding:5px}
+  #painel{right:3vw;top:8px;width:min(94vw,320px);max-height:52vh}
+  #inv{bottom:138px;gap:4px;padding:4px}
+  #inv .slot{width:34px;height:34px}
+  #inv .slot .n{font-size:8px}
+  #inv .slot .q{font-size:10px}
+  #dica{bottom:186px;max-width:92vw;text-align:center;font-size:13px;padding:6px 10px}
+  #aviso{top:58px;max-width:92vw;text-align:center;font-size:13px}
+  #dlg{bottom:196px;width:min(680px,94%);max-height:38vh;overflow:auto;font-size:15px;padding:10px 12px}
+  #dops button{min-height:44px;font-size:15px}
+  #morte{font-size:24px}
+  #cel-botao{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important}
+  #mapa-mini{left:auto!important;right:10px!important;top:64px!important;bottom:auto!important;width:64px!important;height:64px!important}
+  #toque{display:block}
+}
+@media (max-width:760px) and (max-height:520px){
+  #inv{bottom:118px}
+  #inv .slot{width:30px;height:30px}
+  #dica{bottom:158px}
+  #dlg{bottom:168px;max-height:44vh}
+}
+</style>`);
+troca('<div id="painel"></div>', `<div id="painel"></div>
+<div id="toque"><div id="tq-joy"><div id="tq-knob"></div></div><div id="tq-acoes"><button id="tq-agir" type="button">AGIR</button><button id="tq-soco" type="button">SOCAR</button><button id="tq-corre" type="button">CORRER</button><button id="tq-zp" type="button" aria-label="Aproximar o zoom">+</button><button id="tq-zm" type="button" aria-label="Afastar o zoom">−</button></div></div>`);
+troca('<script src="mundo_mapa_clique.js"></script>', '<script src="mundo_mapa_clique.js"></script><script src="mundo_mapa_mobile.js"></script>');
 if (falhou) { console.log(falhou + ' trocas falharam; mundo_mapa.html NÃO escrito'); process.exit(1); }
 fs.writeFileSync('mundo_mapa.html', s.replace(/\n/g, '\r\n'));
 console.log('mundo_mapa.html escrito', s.length, 'bytes');
