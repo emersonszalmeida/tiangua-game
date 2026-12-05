@@ -194,13 +194,20 @@ troca('<script src="mundo_mapa_farol.js"></script>', '<script src="mundo_mapa_fa
 troca('<script src="mundo_mapa_transito.js"></script>', '<script src="mundo_mapa_transito.js"></script><script src="mundo_mapa_grito_folha.js"></script><script src="mundo_mapa_motorista.js"></script>');
 // ---- CELULAR (2026-12-05): adaptação para tela de toque, sem mexer no desktop ----
 // Tudo aqui é injetado pelo gerador no mundo_mapa.html (nunca editado à mão).
-// Regra de ouro: nenhuma regra fora de @media (max-width:760px) muda no desktop.
+// (2026-12-05, orientação) Antes tudo era gated por @media (max-width:760px): ao
+// girar o celular para paisagem a largura passa de 760px (ex.: 844px) e os
+// controles sumiam. Agora a regra é "aparelho de toque" (pointer:coarse ou
+// any-pointer:coarse), que vale em retrato e em paisagem e não vale no desktop
+// com mouse/teclado. O mundo_mapa_mobile.js ainda reforça com a classe `toque`
+// no <html> e reavalia em resize/orientationchange.
+// Regra de ouro: nenhuma regra fora dessas mídias de toque muda no desktop.
 // O joystick e os botões vivem em mundo_mapa_mobile.js e reaproveitam `keys` (WASD),
 // interagir() (E/clique) e LUTA.soco() (Q) — nenhum sistema novo de movimento.
 troca('<meta name="viewport" content="width=device-width,initial-scale=1">', '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">');
 troca('</style>', `
-/* ---- celular: só vale em tela estreita (max-width:760px); no desktop nada muda ---- */
+/* ---- celular: só vale em aparelho de toque (pointer:coarse); no desktop nada muda ---- */
 #toque{display:none;position:fixed;inset:0;z-index:20;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html.toque #toque{display:block}
 #tq-joy{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:rgba(20,16,12,.45);border:2px solid rgba(255,215,106,.5);pointer-events:auto;touch-action:none}
 #tq-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,215,106,.85);border:2px solid #5a4630}
 #tq-acoes{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:158px;pointer-events:auto}
@@ -210,7 +217,7 @@ troca('</style>', `
 #tq-corre{width:48px;height:48px}
 #tq-corre.on{border-color:#ffd76a;background:#5a4630}
 #tq-zm,#tq-zp{width:44px;height:44px;font-size:18px}
-@media (max-width:760px){
+@media (pointer:coarse),(any-pointer:coarse){
   html,body{overscroll-behavior:none}
   canvas{touch-action:none}
   #ui{display:none}
@@ -233,7 +240,12 @@ troca('</style>', `
   #mapa-mini{left:auto!important;right:10px!important;top:64px!important;bottom:auto!important;width:64px!important;height:64px!important}
   #toque{display:block}
 }
-@media (max-width:760px) and (max-height:520px){
+@media (pointer:coarse) and (max-height:520px),(any-pointer:coarse) and (max-height:520px){
+  #tq-acoes{width:150px;gap:6px}
+  #tq-agir{width:56px;height:56px}
+  #tq-soco{width:48px;height:48px}
+  #tq-corre{width:42px;height:42px}
+  #tq-zm,#tq-zp{width:38px;height:38px;font-size:16px}
   #inv{bottom:118px}
   #inv .slot{width:30px;height:30px}
   #dica{bottom:158px}

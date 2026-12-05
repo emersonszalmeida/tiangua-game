@@ -2,8 +2,12 @@
 // Não cria um sistema de movimento novo: o joystick escreve no objeto `keys` (o mesmo
 // do WASD/setas), então andar, correr, dirigir o carro e a colisão usam o código que já
 // existe. AGIR = interagir() (o mesmo do E e do clique no mouse), SOCAR = LUTA.soco()
-// (o mesmo do Q). A interface só aparece em telas estreitas (CSS injetado pelo
-// faz_mundo_mapa.mjs); no desktop este arquivo nem é carregado para o jogo mudar.
+// (o mesmo do Q). A interface só aparece em aparelho de toque (CSS com
+// pointer:coarse, injetado pelo faz_mundo_mapa.mjs); no desktop com mouse ela
+// fica escondida. Como reforço, este arquivo marca <html> com a classe `toque`
+// quando há toque e reavalia em resize/orientationchange, para os controles
+// voltarem ao girar a tela — e solta o joystick se ele estiver sendo segurado
+// na hora da rotação, para as teclas não ficarem presas.
 (function () {
   'use strict';
   var joy = document.getElementById('tq-joy');
@@ -61,4 +65,20 @@
       if (b) setTimeout(function () { b.classList.toggle('on', CORRE_ON); }, 0);
     }
   });
+  // ---- manter os controles visíveis ao girar a tela ----
+  // A classe `toque` no <html> só ADICIONA visibilidade (#toque vira block pelo
+  // CSS); ela nunca esconde nada. Em aparelho sem toque ela não é marcada e o
+  // CSS (pointer:coarse) também não vale, então o desktop continua sem controles.
+  var mqToque = (typeof matchMedia === 'function') ? matchMedia('(pointer:coarse), (any-pointer:coarse)') : null;
+  function temToque() {
+    if (mqToque && mqToque.matches) return true;
+    if (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) return true;
+    return ('ontouchstart' in window);
+  }
+  function avaliaToque() { document.documentElement.classList.toggle('toque', temToque()); }
+  function soltaJoystick() { pid = null; knob.style.transform = ''; limpaTeclas(); }
+  avaliaToque();
+  addEventListener('resize', function () { avaliaToque(); if (pid !== null) soltaJoystick(); });
+  addEventListener('orientationchange', function () { avaliaToque(); soltaJoystick(); });
+  if (mqToque && mqToque.addEventListener) mqToque.addEventListener('change', avaliaToque);
 })();
