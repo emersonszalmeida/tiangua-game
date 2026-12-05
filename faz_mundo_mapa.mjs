@@ -244,12 +244,22 @@ html.toque #toque{display:block}
   #tq-acoes{width:150px;gap:6px}
   #tq-agir{width:56px;height:56px}
   #tq-soco{width:48px;height:48px}
-  #tq-corre{width:42px;height:42px}
+  #tq-corre{width:54px;height:42px;font-size:10px}
   #tq-zm,#tq-zp{width:38px;height:38px;font-size:16px}
-  #inv{bottom:118px}
+  /* paisagem: a tela é larga e o inventário centralizado (276px) não encosta no
+     joystick (esquerda) nem nos botões (direita), então ele pode descer até a
+     borda inferior; a dica e o diálogo sobem junto, um acima do outro */
+  #inv{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
   #inv .slot{width:30px;height:30px}
+  #dica{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+  #dlg{bottom:calc(94px + env(safe-area-inset-bottom,0px));max-height:44vh}
+}
+/* paisagem estreita (largura < 620px): o inventário centralizado encostaria nos
+   botões da direita, então volta para a posição alta anterior só nesse caso */
+@media (pointer:coarse) and (max-height:520px) and (max-width:619px),(any-pointer:coarse) and (max-height:520px) and (max-width:619px){
+  #inv{bottom:118px}
   #dica{bottom:158px}
-  #dlg{bottom:168px;max-height:44vh}
+  #dlg{bottom:168px}
 }
 </style>`);
 troca('<div id="painel"></div>', `<div id="painel"></div>
