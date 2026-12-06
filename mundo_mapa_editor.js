@@ -527,7 +527,8 @@ function LUZ_PINTA(L, grad, x, y, s, W, H, a0 = 0) {
     o2.globalAlpha = aberta; poeMasc(o2, mascaraFeixe('porta', CA, CB, [ox, oy], sala), W, H); o2.globalAlpha = 1;   // some em tons para longe do vão
     o2.globalCompositeOperation = 'source-in'; o2.fillStyle = grad; o2.fillRect(0, 0, W, H);
     if (sprs) { o2.globalCompositeOperation = 'destination-out'; for (const q of sprs) pintaSpr(o2, q); }   // a faixa é chão: qualquer parede ou pilar desenhado por cima dela a esconde (ex.: porta do fundo aberta, faixa no chão da oficina atrás de outra parede)
-    o.globalAlpha = sobra(p.a === 'x' ? p.n + ',' + (sai > 0 ? p.c : p.c - 1) : (sai > 0 ? p.c : p.c - 1) + ',' + p.n); o.drawImage(LUZ_CV2, 0, 0); o.globalAlpha = 1;
+    // de dia a luz que sai pela porta apaga junto com a lâmpada (dono, NOTAS 2026-11-30: "apagar de dia a luz da lâmpada que sai pela porta"): a faixa some quando a lâmpada já está fraca de dia (a0 = força dela com a luz do dia); à noite a0 = 1 e não muda nada
+    o.globalAlpha = sobra(p.a === 'x' ? p.n + ',' + (sai > 0 ? p.c : p.c - 1) : (sai > 0 ? p.c : p.c - 1) + ',' + p.n) * a0; o.drawImage(LUZ_CV2, 0, 0); o.globalAlpha = 1;
   }
   // BEIRADA ABERTA (sem parede, ex.: portão da oficina): a luz da sala continua um pouco para fora e some aos poucos (dono, 2026-11-29), em vez de acabar numa linha reta
   { const SAI = LUZ_PORTA.alcance; if (!LUZ_CV2) LUZ_CV2 = document.createElement('canvas'); if (LUZ_CV2.width !== W || LUZ_CV2.height !== H) { LUZ_CV2.width = W; LUZ_CV2.height = H; }
