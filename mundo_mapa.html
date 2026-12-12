@@ -356,7 +356,7 @@ const resize = () => { cv.width = innerWidth; cv.height = innerHeight; ctx.image
 const VISIVEIS = ['grama_baixa', 'terra_nova'];
 let larg = 1, inicio = null, snap = null;   // pincel (1x1, 2x2, 3x3), inicio do traco e copia do mapa para a linha reta
 const atualizaUi = () => {
-  ui.innerHTML = 'WASD / setas: andar · Shift: liga/desliga correr · Clique: interagir e socar · E: carro · 1-8: usar item · roda: zoom';
+  ui.innerHTML = 'WASD / setas: andar · Shift: liga/desliga correr · Clique no chão: andar até lá · Clique: interagir e socar · E: carro · 1-8: usar item · roda: zoom';
   const pn = document.getElementById('painel'); pn.style.display = editar ? '' : 'none'; if (!editar) return;
   const bt = (t, id, img, nome) => '<button data-t="' + t + '" data-id="' + id + '" class="' + (ferr.t === t && ferr.id === id ? 'on' : '') + '"><img src="' + img + '">' + nome + '</button>';
   pn.innerHTML = '<h4>Chão (teclas 1 e 2)</h4><div class="g">' + VISIVEIS.map(m => bt('chao', m, MATS[m].icone, MATS[m].nome || m)).join('') + '</div>' +
@@ -1111,7 +1111,9 @@ if (q.has('demoporta')) {   // exemplo da porta animada: sala 3x3 (células 4..6
 }
 function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'undefined') { requestAnimationFrame(frame); return; }
   const dt = Math.min(.05, (now - last) / 1000); last = now; jogoTick(dt);
-  let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), run = (dx || dy) ? (CORRE_MOVEU = true, CORRE_ON) : (CORRE_MOVEU && (CORRE_ON = false, CORRE_MOVEU = false), false);
+  let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  if (dx || dy) { if (typeof CLIQUE !== 'undefined') CLIQUE.cancela(); } else if (typeof CLIQUE !== 'undefined') { const a = CLIQUE.passo(dt); if (a) { dx = a[0]; dy = a[1]; } }
+  let run = (dx || dy) ? (CORRE_MOVEU = true, CORRE_ON) : (CORRE_MOVEU && (CORRE_ON = false, CORRE_MOVEU = false), false);
   if (DEITAR.passo(now, dx, dy)) { dx = 0; dy = 0; run = false; } else { if (PERS.preso(P, now)) { dx = 0; dy = 0; run = false; } PERS.step(P, dx, dy, run, now); }
   if (dx || dy) { const v = (run ? 190 : 110) * dt; // pixels de tela
     const sxv = dx / Math.hypot(dx, dy) * v, syv = dy / Math.hypot(dx, dy) * v * .5;
@@ -1136,7 +1138,7 @@ function frame(now) { if (typeof CARROT === 'undefined' || typeof LUTA === 'unde
     const vaiAntes = it => it.d <= hx + hy ? !presas.some(q => !q.atras && q.d < it.d && ov2(q, it)) : presas.some(q => q.atras && q.d > it.d && ov2(q, it));
     ins(antes, soltas.filter(vaiAntes)); ins(depois, soltas.filter(it => !vaiAntes(it)));   // as que não tocam o personagem: profundidade real
     ins(antes, presas.filter(it => it.atras)); ins(depois, presas.filter(it => !it.atras));   // as que o cobrem: as de trás antes dele, as da frente depois
-    window.ORDEM = [...antes, jog, ...depois].map(it => (it.n || (it.jog ? 'JOG' : '?')) + ' d=' + it.d.toFixed(4) + (it.atras ? ' atras' : '') + ' r=' + (it.r ? it.r.join(',') : '')); CHAO_ITENS(); SOMBRA.desenha(now); ordemMoveis([...antes, jog, ...depois], jog, hx, hy).forEach((it, i) => { if (!(window.SKIP && window.SKIP.has(i))) it.f(); if (it === jog && window.SIL_INICIO) window.SIL_INICIO(); }); if (window.SIL_FIM) window.SIL_FIM(); } ctx.restore(); ambiente(now); TELHADO.desenha(); requestAnimationFrame(frame);
+    window.ORDEM = [...antes, jog, ...depois].map(it => (it.n || (it.jog ? 'JOG' : '?')) + ' d=' + it.d.toFixed(4) + (it.atras ? ' atras' : '') + ' r=' + (it.r ? it.r.join(',') : '')); CHAO_ITENS(); if (typeof CLIQUE !== "undefined") CLIQUE.marca(now); SOMBRA.desenha(now); ordemMoveis([...antes, jog, ...depois], jog, hx, hy).forEach((it, i) => { if (!(window.SKIP && window.SKIP.has(i))) it.f(); if (it === jog && window.SIL_INICIO) window.SIL_INICIO(); }); if (window.SIL_FIM) window.SIL_FIM(); } ctx.restore(); ambiente(now); TELHADO.desenha(); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 </script><script src="luta.js"></script><script src="mundo_mapa_clique.js"></script><script src="mundo_mapa_mobile.js"></script><script src="carro_mapa.js"></script><script src="mundo_mapa_celular_folha.js"></script><script src="mundo_mapa_celular_mao.js"></script><script src="mundo_mapa_celular.js"></script><script src="mundo_mapa_missao1.js"></script><script src="mundo_mapa_minimapa.js"></script><script src="mundo_mapa_farol.js"></script><script src="mundo_mapa_transito_folha.js"></script><script src="mundo_mapa_transito.js"></script><script src="mundo_mapa_grito_folha.js"></script><script src="mundo_mapa_motorista.js"></script><script>addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) LUTA.soco(performance.now()); });</script></body></html>

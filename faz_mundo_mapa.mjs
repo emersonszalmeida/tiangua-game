@@ -176,7 +176,13 @@ troca('Shift: liga/desliga correr · E: pegar · ', 'Shift: liga/desliga correr 
 troca('function interPerto() { let b = null, bd = 1e9; for (const a of INTER) { if (a.ativo && !a.ativo()) continue; const d = Math.hypot(hx - a.x, hy - a.y); if (d < a.r && d < bd) { bd = d; b = a; } } return b; }', 'function interPerto() { let b = null, bd = 1e9; for (const a of INTER) { if (a.ativo && !a.ativo()) continue; const d = alcanceDe(a); if (d !== null && d < bd) { bd = d; b = a; } } return b; }');
 troca('function itemPerto() { let b = null, bd = .9;', 'function itemPerto() { let b = null, bd = .6;');
 troca("el('dica').textContent = 'Clique · ' + rot;", "el('dica').textContent = (typeof CARROT !== 'undefined' && rot === CARROT.rotulo() ? 'E · ' : 'Clique · ') + rot;");
-troca('Clique: interagir e socar · ', 'Clique: interagir e socar · E: carro · ');
+troca('Clique: interagir e socar · ', 'Clique no chão: andar até lá · Clique: interagir e socar · E: carro · ');
+// ANDAR ATÉ O CLIQUE (2026-12-12): sem tecla/joystick, a direção vem do destino do clique no chão
+// (CLIQUE.passo, em mundo_mapa_clique.js); tecla/joystick cancela o destino. O `run` continua
+// saindo de dx/dy, então Shift/CORRE_ON e o CORRE_MOVEU funcionam igual andando até o clique.
+troca("let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), run = (dx || dy) ? (CORRE_MOVEU = true, CORRE_ON) : (CORRE_MOVEU && (CORRE_ON = false, CORRE_MOVEU = false), false);",
+  "let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);\n  if (dx || dy) { if (typeof CLIQUE !== 'undefined') CLIQUE.cancela(); } else if (typeof CLIQUE !== 'undefined') { const a = CLIQUE.passo(dt); if (a) { dx = a[0]; dy = a[1]; } }\n  let run = (dx || dy) ? (CORRE_MOVEU = true, CORRE_ON) : (CORRE_MOVEU && (CORRE_ON = false, CORRE_MOVEU = false), false);");
+troca('CHAO_ITENS(); SOMBRA.desenha(now);', 'CHAO_ITENS(); if (typeof CLIQUE !== "undefined") CLIQUE.marca(now); SOMBRA.desenha(now);');   // anel do destino no chão, antes dos móveis/personagens
 // TELHADO (mundo_mapa_telhado.js): desenhado depois da luz da cena; o estilo é escolhido no editor e fica com a casa
 troca('<script src="mundo_mapa_banheiro.js"></script>', '<script src="mundo_mapa_banheiro.js"></script><script src="mundo_mapa_telhado.js"></script>');
 troca('ctx.restore(); ambiente(now);', 'ctx.restore(); ambiente(now); TELHADO.desenha();');
