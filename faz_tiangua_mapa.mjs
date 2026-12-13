@@ -7,7 +7,10 @@
  *
  * O nucleo urbano (ruas, BR-222, CE-187, predios, pracas, aerodromo) vem do
  * OpenStreetMap, sem desenho inventado: cada tile do nucleo corresponde a
- * ~34 m reais. Os arredores da historia que ficam longe da mancha urbana
+ * ~8,5 m reais (grade fina, em escala com o personagem principal: rua
+ * residencial com ~2 tiles de largura, casa tipica com ~2x2 tiles de
+ * pegada e fachada mais alta que o personagem). Os arredores da historia
+ * que ficam longe da mancha urbana
  * (Acude Jaburu a sudoeste, serra a oeste, zona rural/distrito ao norte,
  * galpoes da BR-222 a nordeste) sao comprimidos nas margens do mapa, nas
  * direcoes reais aproximadas, ligados por estradas.
@@ -21,12 +24,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 // Caixa que cobre a mancha urbana de Tiangua: centro, Santo Antonio,
 // Frecheiras (sul), aerodromo Luiz Aragao (oeste) e saidas da BR-222/CE-187.
 const BBOX = { minLat: -3.758, maxLat: -3.708, minLon: -41.029, maxLon: -40.978 };
-const TILE_M = 34;                       // metros por tile no nucleo real
+const TILE_M = 8.5;                      // metros por tile (personagem = referencia de tamanho)
 const M_PER_LAT = 110574, M_PER_LON = 111320 * Math.cos(-3.733 * Math.PI / 180);
 const CORE_W = Math.round((BBOX.maxLon - BBOX.minLon) * M_PER_LON / TILE_M);
 const CORE_H = Math.round((BBOX.maxLat - BBOX.minLat) * M_PER_LAT / TILE_M);
 // Margens comprimidas dos arredores (tiles)
-const OX = 16, OY = 14, EAST = 18, SOUTH = 22;
+const OX = 44, OY = 36, EAST = 48, SOUTH = 56; // margens comprimidas, ja na grade fina
 const W = OX + CORE_W + EAST, H = OY + CORE_H + SOUTH;
 
 // lat/lon -> coordenadas de tile (float) na grade do jogo
@@ -130,7 +133,7 @@ const stats = { ways: ways.length, highways: 0, highwayKm: 0, namedStreets: new 
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   if (x < OX) grid[y][x] = T.forest;                                   // serra a oeste
   else if (y < OY || x >= OX + CORE_W) grid[y][x] = hash(x, y) < 0.45 ? T.field : T.grass; // zona rural N/E
-  else if (y >= OY + CORE_H) grid[y][x] = x < 62 ? T.forest : (hash(x, y) < 0.4 ? T.field : T.grass);
+  else if (y >= OY + CORE_H) grid[y][x] = x < OX + CORE_W * 0.3 ? T.forest : (hash(x, y) < 0.4 ? T.field : T.grass);
 }
 
 /* ---- uso do solo, parques, agua (poligonos reais) ---- */
@@ -150,7 +153,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
   if (grid[y][x] === T.plaza) protectedTiles.add(y * W + x);
 
 /* ---- riachos reais (intermitentes) ---- */
-for (const w of ways) if (w.tags.waterway) stampLine(w.pts, T.water, 0);
+for (const w of ways) if (w.tags.waterway) stampLine(w.pts, T.water, 0.35);
 
 /* ---- predios reais (pegadas do OSM) ---- */
 const buildings = [];
@@ -158,23 +161,27 @@ const namedPolys = [];
 for (const w of ways) {
   if (!w.tags.building || !w.closed) continue;
   stats.buildings++;
-  fillPolygon(w.pts, T.building, true, 3);
+  fillPolygon(w.pts, T.building, true, 2);
   if (w.tags.name) namedPolys.push(w.pts);
   const xs = w.pts.map(p => p[0]), ys = w.pts.map(p => p[1]);
   const bx = Math.max(...xs) - Math.min(...xs), by = Math.max(...ys) - Math.min(...ys);
-  if (bx * by < 0.18 && !w.tags.name) continue; // casinha menor que o tile: so colisao
+  if (bx * by < 0.7 && !w.tags.name) continue; // construcao minuscula (<~50 m2): so colisao
   const levels = parseFloat(w.tags['building:levels']) || 1;
   buildings.push({
     x: +Math.min(...xs).toFixed(2), y: +Math.min(...ys).toFixed(2),
-    w: +Math.max(0.55, bx).toFixed(2), h: +Math.max(0.55, by).toFixed(2),
-    height: Math.min(78, 24 + levels * 11),
+    w: +Math.max(1.1, bx).toFixed(2), h: +Math.max(1.1, by).toFixed(2),
+    // fachada em px no zoom 1: casa de 1 pavimento ~80 px, bem acima dos
+    // ~57 px do personagem; cada pavimento extra soma ~30 px
+    height: Math.min(210, 52 + levels * 30),
     name: w.tags.name || '', church: w.tags.name === 'Igreja Matriz',
   });
 }
 
 /* ---- ruas reais ---- */
-const ROAD_R = { trunk: 0.72, primary: 0.6, secondary: 0.45, tertiary: 0.34, residential: 0.16,
-  unclassified: 0.16, living_street: 0.16, service: 0.12, pedestrian: 0.3, footway: 0.08, path: 0.08, track: 0.2 };
+// raio em tiles de 8,5 m: rua residencial ~2 tiles de largura no desenho,
+// avenida ~3-4, BR-222 ~5-6 (larguras reais aproximadas, com calcada)
+const ROAD_R = { trunk: 1.15, primary: 0.95, secondary: 0.8, tertiary: 0.68, residential: 0.55,
+  unclassified: 0.55, living_street: 0.5, service: 0.45, pedestrian: 0.55, footway: 0.3, path: 0.3, track: 0.5 };
 for (const w of ways) {
   const hw = w.tags.highway;
   if (!hw || !(hw in ROAD_R)) continue;
@@ -189,9 +196,9 @@ for (const w of ways) {
   const t = hw === 'pedestrian' || hw === 'footway' ? T.walkway : dirt ? T.dirt : T.asphalt;
   stampLine(w.pts, t, ROAD_R[hw]);
 }
-for (const pts of namedPolys) fillPolygon(pts, T.building, true, 3);
+for (const pts of namedPolys) fillPolygon(pts, T.building, true, 2);
 /* pista real do aerodromo Luiz Aragao */
-for (const w of ways) if (w.tags.aeroway === 'runway') stampLine(w.pts, T.runway, 0.55);
+for (const w of ways) if (w.tags.aeroway === 'runway') stampLine(w.pts, T.runway, 1.7);
 
 /* ---- interior dos quarteiroes urbanos vira bloco solido ----
    Sem isso o clique cortaria pelos quintais; assim o caminho segue as
@@ -199,7 +206,7 @@ for (const w of ways) if (w.tags.aeroway === 'runway') stampLine(w.pts, T.runway
 const nearBuilding = new Uint8Array(W * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   if (grid[y][x] !== T.building) continue;
-  for (let j = y - 3; j <= y + 3; j++) for (let i = x - 3; i <= x + 3; i++)
+  for (let j = y - 9; j <= y + 9; j++) for (let i = x - 9; i <= x + 9; i++)
     if (i >= 0 && j >= 0 && i < W && j < H) nearBuilding[j * W + i] = 1;
 }
 // Densidade de ruas reais: onde a malha e urbana, o miolo do quarteirao
@@ -219,13 +226,15 @@ const roadDensity = (x, y, r) => {
 };
 for (let y = OY; y < OY + CORE_H; y++) for (let x = OX; x < OX + CORE_W; x++) {
   const t = grid[y][x];
-  const urban = nearBuilding[y * W + x] || roadDensity(x, y, 5) >= 14;
+  const urban = nearBuilding[y * W + x] || roadDensity(x, y, 14) >= 90;
   if (urban && (t === T.grass || t === T.field || t === T.concrete || t === T.pavement) &&
       !protectedTiles.has(y * W + x)) grid[y][x] = T.block;
 }
 
-/* ================= arredores comprimidos da historia ================= */
-const line = (pts, t, r = 0.3) => stampLine(pts, t, r);
+/* ================= arredores comprimidos da historia =================
+   Mesma grade fina do nucleo (8,5 m/tile): casas, galpoes, pier e estradas
+   dos arredores tambem em escala com o personagem. */
+const line = (pts, t, r = 0.55) => stampLine(pts, t, r);
 const fakeBuildings = [];
 const FB = (name, x, y, w, h, height) => {
   fakeBuildings.push({ x, y, w, h, height, name, church: false, fake: true });
@@ -235,73 +244,75 @@ const FB = (name, x, y, w, h, height) => {
 /* Serra a oeste: trilhas, mirante, cachoeira, acampamento.
    Liga com a cidade pelo aerodromo / Santo Antonio (oeste real). */
 const serraTrailY = Math.round(gy(-3.7335));
-line([[2, serraTrailY - 14], [8, serraTrailY - 8], [OX + 6, serraTrailY]], T.dirt, 0.25);
-line([[8, serraTrailY - 8], [7, serraTrailY + 16], [OX + 4, serraTrailY + 30]], T.dirt, 0.25);
-rect(1, serraTrailY - 17, 7, 5, T.plaza);                    // mirante
-rect(2, serraTrailY + 8, 3, 9, T.water);                     // cachoeira
-line([[5, serraTrailY + 12], [12, serraTrailY + 12]], T.dirt, 0.25);
-rect(5, serraTrailY + 22, 6, 5, T.dirt);                     // acampamento
-FB('Barracão do Acampamento', 6, serraTrailY + 23, 2.4, 1.8, 34);
-FB('Barracão do Acampamento', 9, serraTrailY + 24, 2, 1.6, 32);
+line([[6, serraTrailY - 52], [26, serraTrailY - 30], [OX + 18, serraTrailY]], T.dirt, 0.45);
+line([[26, serraTrailY - 30], [22, serraTrailY + 58], [OX + 12, serraTrailY + 108]], T.dirt, 0.45);
+rect(4, serraTrailY - 64, 26, 18, T.plaza);                    // mirante
+rect(8, serraTrailY + 30, 10, 34, T.water);                    // cachoeira
+line([[18, serraTrailY + 46], [42, serraTrailY + 46]], T.dirt, 0.45);
+rect(18, serraTrailY + 82, 22, 18, T.dirt);                    // acampamento
+FB('Barracão do Acampamento', 21, serraTrailY + 86, 8, 6, 82);
+FB('Barracão do Acampamento', 32, serraTrailY + 88, 7, 5.5, 78);
 
 /* Acude Jaburu a sudoeste (direcao real; ~20 km comprimidos).
    Estrada sai da BR-222 no canto sudoeste do nucleo real. */
 const jaburuRoadStart = [gx(-41.011), gy(-3.746)];
-ellipse(30, H - 4, 30, 13, T.water);
-ellipse(58, H - 2, 16, 8, T.water);
-line([jaburuRoadStart, [34, OY + CORE_H + 4], [24, OY + CORE_H + 10], [20, OY + CORE_H + 14]], T.asphalt, 0.45);
-line([[20, OY + CORE_H + 14], [26, H - 12]], T.dirt, 0.3);
-rect(24, H - 13, 9, 1, T.pier);                              // pier sobre a agua
-FB('Balneário do Jaburu', 16, OY + CORE_H + 11, 4, 3, 36);
+ellipse(105, H - 14, 108, 46, T.water);
+ellipse(205, H - 6, 58, 28, T.water);
+line([jaburuRoadStart, [118, OY + CORE_H + 14], [82, OY + CORE_H + 34], [68, OY + CORE_H + 48]], T.asphalt, 0.8);
+line([[68, OY + CORE_H + 48], [88, H - 42]], T.dirt, 0.55);
+rect(82, H - 46, 34, 3, T.pier);                               // pier sobre a agua
+FB('Balneário do Jaburu', 52, OY + CORE_H + 38, 14, 10, 88);
 
 /* Zona rural ao norte + distrito rural (esconderijo do Cap. 2).
    Estrada de terra ligando na avenida principal (norte real). */
 const ruralX = Math.round(gx(-40.9905));
-line([[ruralX, OY + 6], [ruralX + 6, 8], [ruralX + 22, 6]], T.dirt, 0.3);
-line([[ruralX + 22, 6], [ruralX + 44, 8], [W - 6, 10]], T.dirt, 0.3);
+line([[ruralX, OY + 20], [ruralX + 22, 26], [ruralX + 80, 20]], T.dirt, 0.55);
+line([[ruralX + 80, 20], [ruralX + 160, 28], [W - 20, 34]], T.dirt, 0.55);
 for (let i = 0; i < 9; i++) {
-  const hx = ruralX + 14 + (i % 3) * 6, hy = 2 + Math.floor(i / 3) * 4;
-  FB(i === 4 ? 'Esconderijo (distrito rural)' : 'Casa do Distrito Rural', hx, hy, 2, 1.8, i === 4 ? 40 : 32);
+  const hx = ruralX + 48 + (i % 3) * 22, hy = 6 + Math.floor(i / 3) * 13;
+  FB(i === 4 ? 'Esconderijo (distrito rural)' : 'Casa do Distrito Rural', hx, hy, 7, 6, i === 4 ? 92 : 80);
 }
-line([[ruralX + 12, 7], [ruralX + 32, 7]], T.dirt, 0.25);
-[[ruralX - 34, 4], [ruralX - 18, 8], [W - 14, 4], [W - 10, OY + 30], [W - 12, OY + 62], [W - 9, OY + 96]]
-  .forEach(([x, y]) => FB('Sítio', x, y, 2.2, 1.9, 32));
-line([[W - 12, OY + 30], [OX + CORE_W - 4, OY + 34]], T.dirt, 0.25);
-line([[W - 12, OY + 62], [OX + CORE_W - 4, OY + 66]], T.dirt, 0.25);
+line([[ruralX + 42, 24], [ruralX + 118, 24]], T.dirt, 0.45);
+[[ruralX - 120, 12], [ruralX - 62, 26], [W - 50, 12], [W - 36, OY + 108], [W - 44, OY + 224], [W - 34, OY + 348]]
+  .forEach(([x, y]) => FB('Sítio', x, y, 8, 6.5, 80));
+line([[W - 44, OY + 108], [OX + CORE_W - 14, OY + 122]], T.dirt, 0.45);
+line([[W - 44, OY + 224], [OX + CORE_W - 14, OY + 238]], T.dirt, 0.45);
 
 /* Distrito industrial / galpoes na saida nordeste da BR-222 (real).
    A BR real sai do nucleo a nordeste; prolongamos e pomos os galpoes
    ficticios da historia ao lado dela. */
 const brExit = [gx(-40.980), gy(-3.711)];
-line([brExit, [W - 8, 8], [W - 2, 3]], T.asphalt, 0.72);
-FB('Galpão de Seu Nestor', W - 16, 10, 7, 4.5, 48);
-FB('Terminal de Cargas', W - 15, 17, 8, 5, 52);
-FB('Galpão Logístico', W - 16, 25, 6, 4.5, 44);
-FB('Oficina de Jonas', W - 9, 25, 5, 4, 36);
-rect(W - 16, 31, 9, 4, T.concrete);                          // patio de veiculos
-line([[W - 12, 14], [W - 12, 33]], T.asphalt, 0.3);
+line([brExit, [W - 28, 28], [W - 6, 10]], T.asphalt, 1.15);
+FB('Galpão de Seu Nestor', W - 58, 36, 26, 16, 104);
+FB('Terminal de Cargas', W - 54, 62, 30, 18, 116);
+FB('Galpão Logístico', W - 58, 92, 22, 16, 98);
+FB('Oficina de Jonas', W - 32, 92, 18, 14, 88);
+rect(W - 58, 114, 34, 14, T.concrete);                         // patio de veiculos
+line([[W - 44, 50], [W - 44, 122]], T.asphalt, 0.6);
 
 /* casas ficticias da historia sobre ruas reais */
 const tiaPos = [gx(-41.0046), gy(-3.7246)];                  // Santo Antonio (oeste)
 const heitorPos = [gx(-40.9868), gy(-3.7462)];               // Frecheiras (sul, CE-187)
-FB('Casa da Tia de Valéria', tiaPos[0], tiaPos[1], 2, 1.8, 40);
-FB('Casa de Heitor', heitorPos[0], heitorPos[1], 2, 1.8, 40);
-FB('Hangar', gx(-41.0205), gy(-3.7378), 3.4, 2.2, 38);       // junto ao aerodromo real
+FB('Casa da Tia de Valéria', tiaPos[0], tiaPos[1], 7, 6, 92);
+FB('Casa de Heitor', heitorPos[0], heitorPos[1], 7, 6, 92);
+FB('Hangar', gx(-41.0205), gy(-3.7378), 12, 8, 92);           // junto ao aerodromo real
 
 /* praca da Matriz livre para o spawn (Largo Padre Jose Tomaz, real) */
 const spawn = { x: gx(-40.99205), y: gy(-3.73105) };
-rect(Math.floor(spawn.x) - 1, Math.floor(spawn.y) - 1, 3, 3, T.plaza);
+rect(Math.floor(spawn.x) - 3, Math.floor(spawn.y) - 3, 7, 7, T.plaza);
 
-/* arvores: serra, parques, zona rural e margens (solidas) */
+/* arvores: serra, parques, zona rural e margens (solidas).
+   Densidade por tile menor que na grade grossa: a copa desenhada tem
+   ~90 px, entao nao precisa de uma arvore em cada tile. */
 const trees = [];
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const t = grid[y][x];
   if (t !== T.forest && t !== T.grass && t !== T.field) continue;
-  const density = t === T.forest ? 0.34 : inCore(x, y) ? 0.012 : 0.045;
+  const density = t === T.forest ? 0.1 : inCore(x, y) ? 0.003 : 0.012;
   if (hash(x * 3 + 1, y * 5 + 2) < density &&
-      Math.hypot(x - spawn.x, y - spawn.y) > 3) {
+      Math.hypot(x - spawn.x, y - spawn.y) > 12) {
     grid[y][x] = T.tree;
-    trees.push([x, y, +(0.8 + hash(x, y * 7) * 0.55).toFixed(2)]);
+    trees.push([x, y, +(0.85 + hash(x, y * 7) * 0.5).toFixed(2)]);
   }
 }
 
@@ -316,29 +327,29 @@ const POINTS = [
   P('Faculdade Via Sapiens', -3.719807, -40.990614, 'Centro'),
   P('Praça Jacques Nunes', -3.724392, -40.990965, 'Centro'),
   P('Praça São Francisco', -3.726568, -40.991695, 'Centro'),
-  { name: 'Casa da Tia de Valéria', x: +(tiaPos[0] + 1).toFixed(1), y: +(tiaPos[1] + 2.4).toFixed(1), area: 'Santo Antônio' },
-  { name: 'Casa de Heitor', x: +(heitorPos[0] + 1).toFixed(1), y: +(heitorPos[1] + 2.4).toFixed(1), area: 'Frecheiras' },
+  { name: 'Casa da Tia de Valéria', x: +(tiaPos[0] + 3.5).toFixed(1), y: +(tiaPos[1] + 8.5).toFixed(1), area: 'Santo Antônio' },
+  { name: 'Casa de Heitor', x: +(heitorPos[0] + 3.5).toFixed(1), y: +(heitorPos[1] + 8.5).toFixed(1), area: 'Frecheiras' },
   P('Aeródromo Luiz Aragão', -3.740172, -41.024046, 'Aeródromo'),
-  { name: 'Galpão de Seu Nestor', x: W - 12.5, y: 15.2, area: 'Distrito Industrial · BR-222' },
-  { name: 'Terminal de Cargas', x: W - 11, y: 23, area: 'Distrito Industrial · BR-222' },
-  { name: 'Pátio de Veículos', x: W - 11.5, y: 33, area: 'Distrito Industrial · BR-222' },
-  { name: 'Oficina de Jonas', x: W - 6.5, y: 30, area: 'Distrito Industrial · BR-222' },
-  { name: 'Píer do Jaburu', x: 30, y: H - 12.5, area: 'Açude Jaburu' },
-  { name: 'Balneário do Jaburu', x: 21.5, y: OY + CORE_H + 11.5, area: 'Açude Jaburu' },
-  { name: 'Mirante da Serra', x: 4.5, y: serraTrailY - 14.5, area: 'Serra da Ibiapaba' },
-  { name: 'Cachoeira', x: 6.5, y: serraTrailY + 12.5, area: 'Serra da Ibiapaba' },
-  { name: 'Acampamento da Serra', x: 8, y: serraTrailY + 27.5, area: 'Serra da Ibiapaba' },
-  { name: 'Distrito Rural (esconderijo)', x: ruralX + 21, y: 9.5, area: 'Distrito Rural' },
+  { name: 'Galpão de Seu Nestor', x: W - 45, y: 56, area: 'Distrito Industrial · BR-222' },
+  { name: 'Terminal de Cargas', x: W - 39, y: 84, area: 'Distrito Industrial · BR-222' },
+  { name: 'Pátio de Veículos', x: W - 41, y: 121, area: 'Distrito Industrial · BR-222' },
+  { name: 'Oficina de Jonas', x: W - 23, y: 110, area: 'Distrito Industrial · BR-222' },
+  { name: 'Píer do Jaburu', x: 99, y: H - 44.5, area: 'Açude Jaburu' },
+  { name: 'Balneário do Jaburu', x: 59, y: OY + CORE_H + 52, area: 'Açude Jaburu' },
+  { name: 'Mirante da Serra', x: 17, y: serraTrailY - 55, area: 'Serra da Ibiapaba' },
+  { name: 'Cachoeira', x: 24, y: serraTrailY + 48, area: 'Serra da Ibiapaba' },
+  { name: 'Acampamento da Serra', x: 29, y: serraTrailY + 96, area: 'Serra da Ibiapaba' },
+  { name: 'Distrito Rural (esconderijo)', x: ruralX + 73.5, y: 28, area: 'Distrito Rural' },
 ];
 const box = (name, lat1, lon1, lat2, lon2) => ({
   name, x: Math.round(gx(lon1)), y: Math.round(gy(lat1)),
   w: Math.round(gx(lon2) - gx(lon1)), h: Math.round(gy(lat2) - gy(lat1)),
 });
 const AREAS = [
-  { name: 'Açude Jaburu', x: 0, y: OY + CORE_H + 6, w: 78, h: SOUTH - 6 },
-  { name: 'Distrito Industrial · BR-222', x: W - 20, y: 0, w: 20, h: 40 },
-  { name: 'Distrito Rural', x: ruralX + 8, y: 0, w: 34, h: OY + 2 },
-  { name: 'Serra da Ibiapaba', x: 0, y: 0, w: OX + 2, h: H },
+  { name: 'Açude Jaburu', x: 0, y: OY + CORE_H + 20, w: 280, h: SOUTH - 20 },
+  { name: 'Distrito Industrial · BR-222', x: W - 72, y: 0, w: 72, h: 140 },
+  { name: 'Distrito Rural', x: ruralX + 30, y: 0, w: 130, h: OY + 8 },
+  { name: 'Serra da Ibiapaba', x: 0, y: 0, w: OX + 8, h: H },
   box('Aeródromo', -3.7335, -41.029, -3.7435, -41.016),
   box('Centro', -3.713, -40.9985, -3.736, -40.9865),
   box('Santo Antônio', -3.717, -41.014, -3.734, -40.9975),
@@ -371,7 +382,7 @@ STREET_LABELS[0].name = 'BR-222'; STREET_LABELS[1].name = 'BR-222 · saída p/ J
 
 for (let i = trees.length - 1; i >= 0; i--) {
   const [tx, ty] = trees[i];
-  if (POINTS.some(p => Math.hypot(p.x - tx, p.y - ty) < 1.8)) {
+  if (POINTS.some(p => Math.hypot(p.x - tx, p.y - ty) < 7)) {
     grid[ty][tx] = T.grass; trees.splice(i, 1);
   }
 }
