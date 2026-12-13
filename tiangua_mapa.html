@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tianguá — Mapa Novo (Fase 1)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #2e5230;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; touch-action: none;
+    -webkit-user-select: none; user-select: none; }
+  #cv { position: fixed; inset: 0; display: block; }
+  #hud { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; z-index: 5;
+    background: rgba(16, 24, 16, .72); color: #f4efdd; border-radius: 12px; padding: 9px 12px;
+    max-width: min(330px, 62vw); pointer-events: none; }
+  #hud h1 { font-size: 16px; letter-spacing: .2px; }
+  #hud p { font-size: 12px; line-height: 1.45; opacity: .92; margin-top: 3px; }
+  #area { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); left: 50%; z-index: 6;
+    transform: translateX(-50%); background: rgba(16, 24, 16, .78); color: #ffe9a8;
+    font-size: clamp(17px, 4.5vw, 26px); font-weight: 700; letter-spacing: .4px;
+    padding: 8px 20px; border-radius: 999px; pointer-events: none; opacity: 0; white-space: nowrap; }
+  #area.show { animation: areaFade 3.2s ease forwards; }
+  @keyframes areaFade { 0% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+    12% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    78% { opacity: 1; } 100% { opacity: .88; } }
+  #miniWrap { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; z-index: 5;
+    background: rgba(16, 24, 16, .72); border-radius: 12px; padding: 6px; pointer-events: none; }
+  #mini { display: block; width: 150px; height: 114px; border-radius: 8px; }
+  #miniWrap span { display: block; color: #f4efdd; font-size: 10.5px; text-align: center; margin-top: 3px; opacity: .9; }
+  #zoomBtns { position: fixed; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 7;
+    display: flex; flex-direction: column; gap: 8px; }
+  #zoomBtns button { width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(16, 24, 16, .78); color: #fff; font-size: 24px; line-height: 1; }
+  #joy { position: fixed; left: 18px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 7;
+    width: 124px; height: 124px; border-radius: 50%; display: none;
+    background: rgba(255, 255, 255, .13); border: 2px solid rgba(255, 255, 255, .35); touch-action: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+    border-radius: 50%; background: rgba(255, 255, 255, .55); border: 2px solid rgba(255, 255, 255, .7);
+    pointer-events: none; }
+  @media (pointer: coarse), (any-pointer: coarse) { #joy { display: block; } }
+  @media (max-width: 620px) {
+    #hud { max-width: 52vw; padding: 7px 10px; }
+    #hud h1 { font-size: 14px; } #hud p { font-size: 11px; }
+    #mini { width: 104px; height: 79px; }
+    #area { top: auto; bottom: calc(158px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-height: 480px) and (pointer: coarse) {
+    #hud p { display: none; }
+    #mini { width: 96px; height: 73px; }
+    #joy { width: 104px; height: 104px; bottom: 12px; }
+    #area { bottom: auto; top: 10px; font-size: 17px; padding: 5px 14px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <h1>Tianguá — mapa novo · Fase 1</h1>
+  <p>Toque/clique no chão para andar até lá · WASD/setas ou joystick para andar · Shift corre · roda do mouse ou +/− dá zoom</p>
+</div>
+<div id="area">Centro</div>
+<div id="miniWrap"><canvas id="mini" width="200" height="152"></canvas><span>Tianguá</span></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="zoomBtns"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button></div>
+<script src="tiangua_mapa.js"></script>
+</body>
+</html>
