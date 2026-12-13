@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Tianguá — Mapa Novo (Fase 1)</title>
+<title>Tianguá — Mapa Real</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #2e5230;
@@ -25,7 +25,7 @@
     78% { opacity: 1; } 100% { opacity: .88; } }
   #miniWrap { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; z-index: 5;
     background: rgba(16, 24, 16, .72); border-radius: 12px; padding: 6px; pointer-events: none; }
-  #mini { display: block; width: 150px; height: 114px; border-radius: 8px; }
+  #mini { display: block; width: 150px; height: 148px; border-radius: 8px; }
   #miniWrap span { display: block; color: #f4efdd; font-size: 10.5px; text-align: center; margin-top: 3px; opacity: .9; }
   #zoomBtns { position: fixed; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 7;
     display: flex; flex-direction: column; gap: 8px; }
@@ -37,16 +37,20 @@
   #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
     border-radius: 50%; background: rgba(255, 255, 255, .55); border: 2px solid rgba(255, 255, 255, .7);
     pointer-events: none; }
-  @media (pointer: coarse), (any-pointer: coarse) { #joy { display: block; } }
+  #attr { position: fixed; left: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+    color: rgba(255,255,255,.92); background: rgba(16,24,16,.55); border-radius: 8px;
+    font-size: 10.5px; padding: 3px 8px; pointer-events: none; }
+  #attr a { color: #ffe9a8; pointer-events: auto; }
+  @media (pointer: coarse), (any-pointer: coarse) { #joy { display: block; } #attr { left: auto; right: 70px; } }
   @media (max-width: 620px) {
     #hud { max-width: 52vw; padding: 7px 10px; }
     #hud h1 { font-size: 14px; } #hud p { font-size: 11px; }
-    #mini { width: 104px; height: 79px; }
+    #mini { width: 104px; height: 103px; }
     #area { top: auto; bottom: calc(158px + env(safe-area-inset-bottom, 0px)); }
   }
   @media (max-height: 480px) and (pointer: coarse) {
     #hud p { display: none; }
-    #mini { width: 96px; height: 73px; }
+    #mini { width: 96px; height: 95px; }
     #joy { width: 104px; height: 104px; bottom: 12px; }
     #area { bottom: auto; top: 10px; font-size: 17px; padding: 5px 14px; }
   }
@@ -55,13 +59,15 @@
 <body>
 <canvas id="cv"></canvas>
 <div id="hud">
-  <h1>Tianguá — mapa novo · Fase 1</h1>
-  <p>Toque/clique no chão para andar até lá · WASD/setas ou joystick para andar · Shift corre · roda do mouse ou +/− dá zoom</p>
+  <h1>Tianguá — mapa real</h1>
+  <p>Ruas reais da cidade (OpenStreetMap) · Toque/clique no chão para andar até lá · WASD/setas ou joystick para andar · Shift corre · roda do mouse ou +/− dá zoom</p>
 </div>
 <div id="area">Centro</div>
-<div id="miniWrap"><canvas id="mini" width="200" height="152"></canvas><span>Tianguá</span></div>
+<div id="miniWrap"><canvas id="mini" width="201" height="199"></canvas><span>Tianguá</span></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="zoomBtns"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button></div>
+<div id="attr">Mapa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<script src="tiangua_mapa_dados.js"></script>
 <script src="tiangua_mapa.js"></script>
 </body>
 </html>
